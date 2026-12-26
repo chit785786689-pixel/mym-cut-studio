@@ -57,16 +57,16 @@ jobs:
           path: release-files
           merge-multiple: true
 
-      - name: Publish to GitHub Release (v1.1.0)
+      - name: Publish to GitHub Release (v1.2.0)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -la release-files/
-          if gh release view v1.1.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload v1.1.0 release-files/* --clobber --repo "${{ github.repository }}"
+          if gh release view v1.2.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v1.2.0 release-files/* --clobber --repo "${{ github.repository }}"
           else
-            gh release create v1.1.0 release-files/* \
+            gh release create v1.2.0 release-files/* \
               --repo "${{ github.repository }}" \
-              --title "MYM Cut Studio v1.1.0 (Windows & Linux)" \
-              --notes "MYM Cut Studio v1.1.0 — New features: Transitions (xfade), Logo/Photo Overlay, Blur & Mosaic Privacy Box, Green Screen (Chroma Key), Voice-Over Mic Recorder, Audio Noise Reduction, Text Animations & Myanmar Fonts, Freeze Frame, Reverse Video, Timeline Drag-Reorder & Magnetic Snap, Auto-Save, and Custom App Icon."
+              --title "MYM Cut Studio v1.2.0 — CapCut-Style Pro Pack (Windows & Linux)" \
+              --notes "MYM Cut Studio v1.2.0 — New features: Keyframe Zoom & Pan (Ken Burns), 9:16 Vertical Blur Background, Split Screen (2-Video Layout), Callouts/Arrows/Stickers, Video FX & Stabilization (Vignette, Sharpen, Grain, RGB Glitch, Shake, Deshake), Audio Detach (V1->A2), Auto-Ducking BGM, Voice Changer (Deep/Chipmunk/Robot/Echo), Audio EQ & Loudnorm, Built-in SFX Library (A2), Thumbnail Snapshot, GPU Hardware Acceleration (NVENC/QSV/AMF), and One-Click Platform Export Presets."
           fi

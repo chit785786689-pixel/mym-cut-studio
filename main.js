@@ -5,6 +5,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
 const ffmpegEngine = require('./src/ffmpeg-engine');
+const sfxGenerator = require('./src/sfx-generator');
 
 let mainWindow = null;
 let activeExportJob = null;
@@ -16,7 +17,7 @@ function createWindow() {
     height: 940,
     minWidth: 1120,
     minHeight: 720,
-    title: 'MYM Cut Studio v1.1 — Video Editor',
+    title: 'MYM Cut Studio v1.2 — Video Editor',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     backgroundColor: '#111315',
     show: false,
@@ -257,6 +258,36 @@ function registerIpcHandlers() {
       return true;
     }
     return false;
+  });
+
+  ipcMain.handle('sfx:get-asset', async (_event, sfxId) => {
+    const sfxDir = path.join(app.getPath('userData'), 'sfx');
+    const info = sfxGenerator.ensureSfxFile(sfxId, sfxDir);
+    const waveform = await ffmpegEngine.extractWaveformPeaks(info.filePath, 48);
+    return {
+      filePath: info.filePath,
+      fileName: info.fileName,
+      fileUrl: pathToFileURL(info.filePath).href,
+      type: 'audio',
+      duration: info.duration,
+      hasAudio: true,
+      waveform: waveform.length ? waveform : [0.3, 0.9, 0.6, 0.4, 0.2]
+    };
+  });
+
+  ipcMain.handle('dialog:save-snapshot', async (_event, payload) => {
+    const res = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save Thumbnail Snapshot / ပုံထုတ်သိမ်းမယ်',
+      defaultPath: payload?.defaultName || 'mym-cut-thumbnail.png',
+      filters: [
+        { name: 'PNG Image', extensions: ['png'] },
+        { name: 'JPEG Image', extensions: ['jpg', 'jpeg'] }
+      ]
+    });
+    if (res.canceled || !res.filePath) return null;
+    const cleanB64 = String(payload.base64 || '').replace(/^data:image\/\w+;base64,/, '');
+    fs.writeFileSync(res.filePath, Buffer.from(cleanB64, 'base64'));
+    return res.filePath;
   });
 
   ipcMain.handle('shell:reveal-file', async (_event, filePath) => {

@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   openMediaDialog: (kind) => ipcRenderer.invoke('dialog:open-media', kind),
   probeFiles: (filePaths) => ipcRenderer.invoke('media:probe-files', filePaths),
   saveVoiceOver: (payload) => ipcRenderer.invoke('voiceover:save', payload),
+  getSfxAsset: (sfxId) => ipcRenderer.invoke('sfx:get-asset', sfxId),
+  saveSnapshot: (payload) => ipcRenderer.invoke('dialog:save-snapshot', payload),
 
   getPathForFile: (file) => {
     if (webUtils && typeof webUtils.getPathForFile === 'function') {

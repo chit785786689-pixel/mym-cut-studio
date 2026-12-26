@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MYM Cut Studio v1.1 — Video Editing Software</title>
+  <title>MYM Cut Studio v1.2 — Video Editing Software</title>
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,7 @@
       <div class="topbar-left">
         <div class="brand">
           <img src="icon.png" class="brand-logo-img" alt="MYM Cut Studio">
-          <h1 class="brand-title">MYM Cut Studio <span class="ver-tag">v1.1</span></h1>
+          <h1 class="brand-title">MYM Cut Studio <span class="ver-tag">v1.2</span></h1>
         </div>
 
         <div class="topbar-divider"></div>
@@ -53,6 +53,8 @@
           <option value="4:3">4:3 Classic</option>
         </select>
 
+        <button id="btn-bg-mode" class="btn-ghost btn-xs" title="Toggle 9:16 Blur Background vs Black Bars">BG: Black</button>
+
         <select id="lang-select" class="select-compact" title="UI Language">
           <option value="both">မြန်မာ + EN</option>
           <option value="my">မြန်မာ</option>
@@ -86,13 +88,13 @@
       <!-- LEFT PANEL: MEDIA / TEXT / EFFECTS / FILTERS -->
       <aside class="panel panel-left">
         <div class="panel-tabs" role="tablist">
-          <button class="panel-tab active" data-left-tab="media"><span>မီဒီယာ</span><small>Media</small></button>
+          <button class="panel-tab active" data-left-tab="media"><span>မီဒီယာ</span><small>Media &amp; SFX</small></button>
           <button class="panel-tab" data-left-tab="text"><span>စာသား</span><small>Text</small></button>
           <button class="panel-tab" data-left-tab="effects"><span>Effect</span><small>FX &amp; Trans</small></button>
           <button class="panel-tab" data-left-tab="filters"><span>Filter</span><small>Color</small></button>
         </div>
 
-        <!-- Media Bin Tab -->
+        <!-- Media Bin + Voice-Over + Built-in SFX -->
         <section id="left-tab-media" class="panel-body active">
           <div id="dropzone" class="dropzone">
             <div class="dropzone-icon">＋</div>
@@ -106,11 +108,20 @@
             <input id="browser-file-input" type="file" multiple accept="video/*,audio/*,image/*" hidden>
           </div>
 
-          <div class="voiceover-bar">
-            <button id="btn-voiceover" class="btn-secondary btn-full voiceover-btn">
-              <span class="rec-dot" aria-hidden="true"></span>
-              <span id="voiceover-label" data-i18n="voiceOverBtn">🎙 အသံသွင်းမယ် / Record Voice-Over</span>
-            </button>
+          <button id="btn-voiceover" class="btn-secondary btn-full voiceover-btn">
+            <span class="rec-dot" aria-hidden="true"></span>
+            <span id="voiceover-label" data-i18n="voiceOverBtn">🎙 အသံသွင်းမယ် / Record Voice-Over</span>
+          </button>
+
+          <div class="sfx-section">
+            <div class="section-header"><span>Built-in Sound Effects (A2)</span></div>
+            <div class="sfx-chips" id="sfx-buttons">
+              <button class="chip" data-sfx="click">🖱 Click</button>
+              <button class="chip" data-sfx="pop">🫧 Pop</button>
+              <button class="chip" data-sfx="whoosh">💨 Whoosh</button>
+              <button class="chip" data-sfx="ding">🔔 Ding</button>
+              <button class="chip" data-sfx="chime">✨ Chime</button>
+            </div>
           </div>
 
           <div class="section-header">
@@ -148,24 +159,35 @@
           </div>
         </section>
 
-        <!-- Effects, Blur/Mosaic, Overlays & Transitions Tab -->
+        <!-- Effects, Callouts/Stickers, Blur, Logo, Split Screen, Green Screen & Transitions -->
         <section id="left-tab-effects" class="panel-body">
-          <div class="section-header"><span data-i18n="fxOverlays">Overlay / ဝါးကွက် / Green Screen</span></div>
+          <div class="section-header"><span>Callouts &amp; Stickers (O1)</span></div>
+          <div class="sfx-chips" id="callout-buttons">
+            <button class="chip" data-callout="arrow">➔ Arrow</button>
+            <button class="chip" data-callout="box">▭ Box</button>
+            <button class="chip" data-callout="circle">◯ Circle</button>
+            <button class="chip" data-callout="subscribe">🔔 Sub</button>
+            <button class="chip" data-callout="like">👍 Like</button>
+          </div>
+
+          <div class="divider-line"></div>
+
+          <div class="section-header"><span data-i18n="fxOverlays">Blur / Logo / Split / Green Screen</span></div>
           <div class="stack-gap">
             <div class="btn-row">
-              <button id="btn-add-blur" class="btn-secondary btn-sm">◫ Blur ဝါးကွက်</button>
-              <button id="btn-add-mosaic" class="btn-secondary btn-sm">▦ Mosaic ဝါးကွက်</button>
+              <button id="btn-add-blur" class="btn-secondary btn-xs">◫ Blur ဝါးကွက်</button>
+              <button id="btn-add-mosaic" class="btn-secondary btn-xs">▦ Mosaic ဝါးကွက်</button>
             </div>
             <div class="btn-row">
-              <button id="btn-add-logo-quick" class="btn-secondary btn-sm">🖼 Logo / ပုံထပ်</button>
-              <button id="btn-add-greenscreen-quick" class="btn-secondary btn-sm">🟩 Green Screen</button>
+              <button id="btn-add-logo-quick" class="btn-secondary btn-xs">🖼 Logo / ပုံထပ်</button>
+              <button id="btn-add-greenscreen-quick" class="btn-secondary btn-xs">🟩 Green Screen</button>
             </div>
+            <button id="btn-add-split-quick" class="btn-secondary btn-xs btn-full">◧ Split Screen (ဗီဒီယို ၂ ခုတွဲပြ)</button>
           </div>
 
           <div class="divider-line"></div>
 
           <div class="section-header"><span data-i18n="fxTransitions">ကလစ်အကူးအပြောင်း / Transitions</span></div>
-          <p class="helper-note" data-i18n="transNote">V1 ဗီဒီယိုတစ်ခုရွေးပြီး နောက်ကလစ်သို့ ကူးမည့် Transition နှိပ်ပါ။</p>
           <div id="left-transition-grid" class="preset-grid"></div>
         </section>
 
@@ -181,6 +203,7 @@
         <div class="monitor-header">
           <span class="monitor-label" data-i18n="previewMonitor">အစမ်းကြည့်မျက်နှာပြင် / Program Monitor</span>
           <div class="monitor-meta">
+            <button id="btn-snapshot" class="btn-ghost btn-xs" title="Save Current Frame as Thumbnail PNG">📷 Snapshot</button>
             <button id="btn-safe-grid" class="btn-ghost btn-xs" title="Toggle Safe Guides">⊞ Guides</button>
             <span id="monitor-res-label" class="mono-dim">1280 × 720</span>
           </div>
@@ -221,7 +244,7 @@
         </div>
       </section>
 
-      <!-- RIGHT PANEL: CONTEXTUAL INSPECTOR (5 CLEAN STACKED TABS) -->
+      <!-- RIGHT PANEL: CONTEXTUAL INSPECTOR -->
       <aside class="panel panel-right">
         <div class="panel-tabs" role="tablist">
           <button class="panel-tab active" data-inspector-tab="video"><span>ဗီဒီယို</span><small>Video</small></button>
@@ -231,7 +254,7 @@
           <button class="panel-tab" data-inspector-tab="audio"><span>အသံ</span><small>Audio</small></button>
         </div>
 
-        <!-- Video Transform / Speed / Reverse / Freeze / Transition / Crop / Noise Reduction -->
+        <!-- Video Inspector (Trim, Speed, Keyframe Zoom/Pan, Video FX, Transition, Rotate/Crop, Audio FX) -->
         <section id="inspector-tab-video" class="panel-body active">
           <div id="insp-video-empty" class="empty-hint" data-i18n="selectVideoHint">Timeline (V1) ပေါ်က ဗီဒီယိုကလစ်တစ်ခုကို ရွေးပါ။</div>
           <div id="insp-video-controls" class="inspector-form" hidden>
@@ -245,14 +268,13 @@
 
             <!-- Trim -->
             <div class="field-group">
-              <div class="field-label-row"><label data-i18n="trimLabel">ဖြတ်တောက်ချိန် / Trim (sec)</label></div>
               <div class="grid-2">
-                <label class="mini-input"><span>In</span><input id="inp-trim-in" type="number" step="0.1" min="0"></label>
-                <label class="mini-input"><span>Out</span><input id="inp-trim-out" type="number" step="0.1" min="0.1"></label>
+                <label class="mini-input"><span>Trim In (s)</span><input id="inp-trim-in" type="number" step="0.1" min="0"></label>
+                <label class="mini-input"><span>Trim Out (s)</span><input id="inp-trim-out" type="number" step="0.1" min="0.1"></label>
               </div>
             </div>
 
-            <!-- Speed + Reverse + Freeze -->
+            <!-- Speed + Reverse + Freeze + Detach Audio -->
             <div class="field-group">
               <div class="field-label-row">
                 <label data-i18n="speedLabel">အမြန်နှုန်း / Speed</label>
@@ -266,9 +288,43 @@
                 <button class="chip" data-speed="2">2x</button>
                 <button class="chip" data-speed="4">4x</button>
               </div>
-              <div class="btn-row" style="margin-top:4px">
-                <button id="btn-clip-reverse" class="btn-secondary btn-xs">⇄ Reverse / နောက်ပြန်</button>
-                <button id="btn-clip-freeze" class="btn-secondary btn-xs">❄ Freeze Frame</button>
+              <div class="btn-row-3" style="margin-top:4px">
+                <button id="btn-clip-reverse" class="btn-secondary btn-xs">⇄ Reverse</button>
+                <button id="btn-clip-freeze" class="btn-secondary btn-xs">❄ Freeze</button>
+                <button id="btn-clip-detach" class="btn-secondary btn-xs">🎵 Detach</button>
+              </div>
+            </div>
+
+            <!-- Keyframe Zoom & Pan (Ken Burns) -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label>Keyframe Zoom &amp; Pan</label>
+                <label class="checkbox-label"><input id="inp-kb-on" type="checkbox"> Enable</label>
+              </div>
+              <div class="chip-row" id="kb-presets">
+                <button class="chip" data-kb="zoomin">Zoom In</button>
+                <button class="chip" data-kb="zoomout">Zoom Out</button>
+                <button class="chip" data-kb="panr">Pan →</button>
+                <button class="chip" data-kb="panl">Pan ←</button>
+              </div>
+              <div id="kb-sliders" hidden>
+                <div class="slider-row"><span>Start Z</span><input id="inp-kb-sz" type="range" min="100" max="250" value="100"><span id="val-kb-sz" class="mono-xs">1.0x</span></div>
+                <div class="slider-row"><span>End Z</span><input id="inp-kb-ez" type="range" min="100" max="250" value="135"><span id="val-kb-ez" class="mono-xs">1.35x</span></div>
+                <div class="slider-row"><span>Focus X</span><input id="inp-kb-ex" type="range" min="10" max="90" value="50"><span id="val-kb-ex" class="mono-xs">50%</span></div>
+                <div class="slider-row"><span>Focus Y</span><input id="inp-kb-ey" type="range" min="10" max="90" value="50"><span id="val-kb-ey" class="mono-xs">50%</span></div>
+              </div>
+            </div>
+
+            <!-- Creative Video FX & Stabilize -->
+            <div class="field-group">
+              <div class="field-label-row"><label>Video FX &amp; Stabilization</label></div>
+              <div class="fx-toggle-grid" id="video-fx-toggles">
+                <button class="chip" data-fx="vignette">Vignette</button>
+                <button class="chip" data-fx="sharpen">Sharpen</button>
+                <button class="chip" data-fx="grain">Film Grain</button>
+                <button class="chip" data-fx="glitch">RGB Glitch</button>
+                <button class="chip" data-fx="shake">Shake</button>
+                <button class="chip" data-fx="stabilize">Stabilize</button>
               </div>
             </div>
 
@@ -319,7 +375,7 @@
               <div class="slider-row"><span>Right</span><input id="inp-crop-right" type="range" min="0" max="40" value="0"><span id="val-crop-right" class="mono-xs">0%</span></div>
             </div>
 
-            <!-- Clip Audio & Noise Reduction -->
+            <!-- Clip Audio, NR, Voice Effect, EQ -->
             <div class="field-group">
               <div class="field-label-row">
                 <label data-i18n="clipVolume">ဗီဒီယိုအသံ / Clip Audio</label>
@@ -329,15 +385,36 @@
                 <input id="inp-clip-vol" type="range" min="0" max="200" value="100">
                 <button id="btn-clip-mute" class="btn-secondary btn-xs">🔊</button>
               </div>
-              <label class="mini-input" style="margin-top:4px">
-                <span data-i18n="noiseReduce">ဆူညံသံဖယ်ရှားမှု / Noise Reduction</span>
-                <select id="inp-clip-nr" class="select-field">
-                  <option value="none">Off / ပိတ်</option>
-                  <option value="low">Low / အနည်းငယ်</option>
-                  <option value="medium">Medium / ပုံမှန်</option>
-                  <option value="high">High / ပြင်း</option>
-                </select>
-              </label>
+              <div class="grid-3" style="margin-top:4px">
+                <label class="mini-input">
+                  <span>Noise Red.</span>
+                  <select id="inp-clip-nr" class="select-field">
+                    <option value="none">Off</option>
+                    <option value="low">Low</option>
+                    <option value="medium">Med</option>
+                    <option value="high">High</option>
+                  </select>
+                </label>
+                <label class="mini-input">
+                  <span>Voice FX</span>
+                  <select id="inp-clip-vfx" class="select-field">
+                    <option value="none">Normal</option>
+                    <option value="deep">Deep</option>
+                    <option value="chipmunk">Chipmunk</option>
+                    <option value="robot">Robot</option>
+                    <option value="echo">Echo</option>
+                  </select>
+                </label>
+                <label class="mini-input">
+                  <span>Audio EQ</span>
+                  <select id="inp-clip-eq" class="select-field">
+                    <option value="none">Flat</option>
+                    <option value="voice">Clarity</option>
+                    <option value="bass">Bass+</option>
+                    <option value="loudnorm">Loudnorm</option>
+                  </select>
+                </label>
+              </div>
             </div>
           </div>
         </section>
@@ -353,38 +430,33 @@
               </div>
               <div id="insp-filter-grid" class="preset-grid compact"></div>
             </div>
-
             <div class="field-group">
               <div class="field-label-row"><label data-i18n="brightness">အလင်း / Brightness</label><span id="val-brightness" class="mono-xs">0</span></div>
               <input id="inp-brightness" type="range" min="-100" max="100" value="0">
             </div>
-
             <div class="field-group">
               <div class="field-label-row"><label data-i18n="contrast">အရောင်တောက်ပမှု / Contrast</label><span id="val-contrast" class="mono-xs">0</span></div>
               <input id="inp-contrast" type="range" min="-100" max="100" value="0">
             </div>
-
             <div class="field-group">
               <div class="field-label-row"><label data-i18n="saturation">အရောင်စိုပြေမှု / Saturation</label><span id="val-saturation" class="mono-xs">100%</span></div>
               <input id="inp-saturation" type="range" min="0" max="200" value="100">
             </div>
-
             <div class="field-group">
               <div class="field-label-row"><label data-i18n="gamma">Gamma</label><span id="val-gamma" class="mono-xs">1.00</span></div>
               <input id="inp-gamma" type="range" min="0.5" max="2.0" step="0.05" value="1.0">
             </div>
-
             <button id="btn-apply-color-all" class="btn-secondary btn-full" data-i18n="applyColorAll">ဗီဒီယိုအားလုံးသို့ သုံးမယ် / Apply to All Clips</button>
           </div>
         </section>
 
-        <!-- O1 Overlay Inspector (Logo/Image, Blur/Mosaic, Green Screen Chroma Key) -->
+        <!-- O1 Overlay Inspector (Blur/Mosaic, Image/Logo, Chroma/Split, Callouts/Stickers) -->
         <section id="inspector-tab-overlay" class="panel-body">
           <div id="insp-ov-empty" class="empty-hint">
-            <p data-i18n="selectOvHint">Timeline (O1) ပေါ်က Logo / Blur / Green Screen တစ်ခုကို ရွေးပါ။</p>
+            <p data-i18n="selectOvHint">Timeline (O1) ပေါ်က Callout / Logo / Blur / Green Screen တစ်ခုကို ရွေးပါ။</p>
             <div class="btn-row" style="margin-top:10px">
-              <button id="btn-ov-quick-blur" class="btn-secondary btn-xs">+ Blur ဝါးကွက်</button>
-              <button id="btn-ov-quick-logo" class="btn-secondary btn-xs">+ Logo / ပုံ</button>
+              <button id="btn-ov-quick-arrow" class="btn-secondary btn-xs">➔ Arrow မြှားပြ</button>
+              <button id="btn-ov-quick-blur" class="btn-secondary btn-xs">◫ Blur ဝါးကွက်</button>
             </div>
           </div>
 
@@ -398,20 +470,39 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label-row"><label data-i18n="timingSec">ပြမည့်အချိန် / Timing (sec)</label></div>
               <div class="grid-2">
-                <label class="mini-input"><span>Start</span><input id="inp-ov-start" type="number" step="0.1" min="0"></label>
-                <label class="mini-input"><span>End</span><input id="inp-ov-end" type="number" step="0.1" min="0.2"></label>
+                <label class="mini-input"><span>Start (s)</span><input id="inp-ov-start" type="number" step="0.1" min="0"></label>
+                <label class="mini-input"><span>End (s)</span><input id="inp-ov-end" type="number" step="0.1" min="0.2"></label>
               </div>
             </div>
 
-            <div class="field-group">
+            <div id="ov-sec-pos" class="field-group">
               <div class="field-label-row"><label data-i18n="positionLabel">နေရာ / Position (Canvas မှာ ဆွဲရွှေ့နိုင်)</label></div>
               <div class="slider-row"><span>X</span><input id="inp-ov-x" type="range" min="4" max="96" value="50"><span id="val-ov-x" class="mono-xs">50%</span></div>
               <div class="slider-row"><span>Y</span><input id="inp-ov-y" type="range" min="4" max="96" value="50"><span id="val-ov-y" class="mono-xs">50%</span></div>
             </div>
 
-            <!-- Blur / Mosaic Specific Controls -->
+            <!-- Callout / Sticker Controls -->
+            <div id="ov-sec-callout" class="field-group" hidden>
+              <div class="field-label-row"><label>Callout / Sticker Settings</label></div>
+              <div class="grid-2">
+                <label class="mini-input">
+                  <span>Shape</span>
+                  <select id="inp-ov-shape" class="select-field">
+                    <option value="arrow">➔ Arrow (မြှားပြ)</option>
+                    <option value="box">▭ Highlight Box</option>
+                    <option value="circle">◯ Circle Ring</option>
+                    <option value="subscribe">🔔 Subscribe Badge</option>
+                    <option value="like">👍 Like Badge</option>
+                  </select>
+                </label>
+                <label class="color-field"><span>Color</span><input id="inp-ov-ccolor" type="color" value="#e5a00d"></label>
+              </div>
+              <div class="slider-row"><span>Size</span><input id="inp-ov-csize" type="range" min="6" max="55" value="18"><span id="val-ov-csize" class="mono-xs">18%</span></div>
+              <div class="slider-row"><span>Rotate</span><input id="inp-ov-crot" type="range" min="0" max="360" value="0"><span id="val-ov-crot" class="mono-xs">0°</span></div>
+            </div>
+
+            <!-- Blur / Mosaic Controls -->
             <div id="ov-sec-blur" class="field-group" hidden>
               <div class="field-label-row"><label>Blur / Mosaic Settings</label></div>
               <select id="inp-ov-blur-mode" class="select-field">
@@ -423,7 +514,7 @@
               <div class="slider-row"><span>Height</span><input id="inp-ov-bh" type="range" min="5" max="90" value="18"><span id="val-ov-bh" class="mono-xs">18%</span></div>
             </div>
 
-            <!-- Image / Logo Specific Controls -->
+            <!-- Image / Logo Controls -->
             <div id="ov-sec-image" class="field-group" hidden>
               <div class="field-label-row"><label>Logo / Photo Settings</label></div>
               <div class="slider-row"><span>Size</span><input id="inp-ov-scale" type="range" min="5" max="100" value="22"><span id="val-ov-scale" class="mono-xs">22%</span></div>
@@ -437,12 +528,20 @@
               </div>
             </div>
 
-            <!-- Green Screen Chroma Key Specific Controls -->
+            <!-- Green Screen / PiP / Split Screen Controls -->
             <div id="ov-sec-chroma" class="field-group" hidden>
               <div class="field-label-row">
-                <label>Green Screen (Chroma Key)</label>
+                <label>PiP / Split / Chroma Key</label>
                 <label class="checkbox-label"><input id="inp-ov-chroma-on" type="checkbox" checked> Key On</label>
               </div>
+              <label class="mini-input">
+                <span>Layout Mode</span>
+                <select id="inp-ov-layout" class="select-field">
+                  <option value="pip">PiP / Green Screen (Free)</option>
+                  <option value="split-lr">Split Screen: Left / Right (ဘေးချင်းယှဉ်)</option>
+                  <option value="split-tb">Split Screen: Top / Bottom (အပေါ်/အောက်)</option>
+                </select>
+              </label>
               <div class="slider-row"><span>Size</span><input id="inp-ov-cscale" type="range" min="10" max="100" value="48"><span id="val-ov-cscale" class="mono-xs">48%</span></div>
               <div class="grid-2">
                 <label class="color-field"><span>Key Color</span><input id="inp-ov-keycolor" type="color" value="#00ff00"></label>
@@ -472,7 +571,6 @@
               <label data-i18n="textContent">စာသား / Text (မြန်မာ / EN)</label>
               <textarea id="inp-text-content" rows="2" placeholder="စာသားရိုက်ထည့်ပါ..."></textarea>
             </div>
-
             <div class="field-group">
               <div class="grid-2">
                 <label class="mini-input">
@@ -499,14 +597,12 @@
                 </label>
               </div>
             </div>
-
             <div class="field-group">
               <div class="grid-2">
                 <label class="mini-input"><span>Start (s)</span><input id="inp-text-start" type="number" step="0.1" min="0"></label>
                 <label class="mini-input"><span>End (s)</span><input id="inp-text-end" type="number" step="0.1" min="0.2"></label>
               </div>
             </div>
-
             <div class="field-group">
               <div class="field-label-row"><label data-i18n="fontSize">စာလုံးအရွယ် / Font Size</label><span id="val-text-size" class="mono-xs">40px</span></div>
               <input id="inp-text-size" type="range" min="18" max="120" value="40">
@@ -521,7 +617,6 @@
                 <label class="checkbox-label"><input id="inp-text-shadow" type="checkbox" checked> <span>Shadow</span></label>
               </div>
             </div>
-
             <div class="field-group">
               <div class="chip-row" id="text-pos-presets">
                 <button class="chip" data-pos="top">Top</button>
@@ -538,17 +633,22 @@
           </div>
         </section>
 
-        <!-- Audio Track Inspector -->
+        <!-- Audio Track Inspector (A1 & A2: Auto-Duck, Voice FX, EQ, NR) -->
         <section id="inspector-tab-audio" class="panel-body">
-          <div id="insp-audio-empty" class="empty-hint" data-i18n="selectAudioHint">Timeline (A1) ပေါ်က အသံ/သီချင်းကလစ်တစ်ခုကို ရွေးပါ။</div>
+          <div id="insp-audio-empty" class="empty-hint" data-i18n="selectAudioHint">Timeline (A1 / A2) ပေါ်က အသံကလစ်တစ်ခုကို ရွေးပါ။</div>
           <div id="insp-audio-controls" class="inspector-form" hidden>
             <div class="field-group">
-              <label data-i18n="audioFile">အသံဖိုင် / Audio Clip</label>
+              <div class="field-label-row">
+                <label data-i18n="audioFile">အသံဖိုင် / Audio Clip</label>
+                <select id="inp-audio-track" class="select-compact" style="padding:2px 6px">
+                  <option value="1">Track A1 (BGM)</option>
+                  <option value="2">Track A2 (Voice/SFX)</option>
+                </select>
+              </div>
               <div id="insp-audio-name" class="clip-readonly-name">—</div>
             </div>
 
             <div class="field-group">
-              <div class="field-label-row"><label data-i18n="audioTiming">နေရာနှင့် ဖြတ်ချိန် / Timing (sec)</label></div>
               <div class="grid-3">
                 <label class="mini-input"><span>Start</span><input id="inp-audio-start" type="number" step="0.1" min="0"></label>
                 <label class="mini-input"><span>In</span><input id="inp-audio-in" type="number" step="0.1" min="0"></label>
@@ -565,18 +665,43 @@
                 <input id="inp-audio-vol" type="range" min="0" max="200" value="80">
                 <button id="btn-audio-mute" class="btn-secondary btn-xs">🔊</button>
               </div>
+              <label class="checkbox-label" style="margin-top:4px">
+                <input id="inp-audio-duck" type="checkbox">
+                <span>Auto-Duck BGM (စကားပြောချိန် သီချင်းအလိုအလျောက်လျှော့)</span>
+              </label>
             </div>
 
             <div class="field-group">
-              <label class="mini-input">
-                <span data-i18n="noiseReduce">ဆူညံသံဖယ်ရှားမှု / Noise Reduction</span>
-                <select id="inp-audio-nr" class="select-field">
-                  <option value="none">Off / ပိတ်</option>
-                  <option value="low">Low / အနည်းငယ်</option>
-                  <option value="medium">Medium / ပုံမှန်</option>
-                  <option value="high">High / ပြင်း</option>
-                </select>
-              </label>
+              <div class="grid-3">
+                <label class="mini-input">
+                  <span>Noise Red.</span>
+                  <select id="inp-audio-nr" class="select-field">
+                    <option value="none">Off</option>
+                    <option value="low">Low</option>
+                    <option value="medium">Med</option>
+                    <option value="high">High</option>
+                  </select>
+                </label>
+                <label class="mini-input">
+                  <span>Voice FX</span>
+                  <select id="inp-audio-vfx" class="select-field">
+                    <option value="none">Normal</option>
+                    <option value="deep">Deep</option>
+                    <option value="chipmunk">Chipmunk</option>
+                    <option value="robot">Robot</option>
+                    <option value="echo">Echo</option>
+                  </select>
+                </label>
+                <label class="mini-input">
+                  <span>Audio EQ</span>
+                  <select id="inp-audio-eq" class="select-field">
+                    <option value="none">Flat</option>
+                    <option value="voice">Clarity</option>
+                    <option value="bass">Bass+</option>
+                    <option value="loudnorm">Loudnorm</option>
+                  </select>
+                </label>
+              </div>
             </div>
 
             <div class="field-group">
@@ -591,18 +716,19 @@
       </aside>
     </main>
 
-    <!-- BOTTOM 4-TRACK TIMELINE -->
+    <!-- BOTTOM 5-TRACK TIMELINE (T1, O1, V1, A1, A2) -->
     <section class="timeline-dock">
       <div class="timeline-toolbar">
         <div class="tl-tools-left">
           <button id="btn-tl-split" class="btn-tool" title="Split Video Clip at Playhead (S)">✂ Split (S)</button>
-          <button id="btn-tl-freeze" class="btn-tool" title="Insert Freeze Frame at Playhead (F)">❄ Freeze</button>
-          <button id="btn-tl-add-text" class="btn-tool" title="Add Text at Playhead (T)">T+ Text (T)</button>
-          <button id="btn-tl-add-blur" class="btn-tool" title="Add Blur Privacy Box">◫ Blur</button>
+          <button id="btn-tl-freeze" class="btn-tool" title="Insert Freeze Frame (F)">❄ Freeze</button>
+          <button id="btn-tl-add-text" class="btn-tool" title="Add Text (T)">T+ Text</button>
+          <button id="btn-tl-add-callout" class="btn-tool" title="Add Arrow Callout">➔ Arrow</button>
+          <button id="btn-tl-add-blur" class="btn-tool" title="Add Blur Box">◫ Blur</button>
           <button id="btn-tl-dup" class="btn-tool" title="Duplicate Selected (Ctrl+D)">⧉ Dup</button>
-          <button id="btn-tl-move-left" class="btn-tool" title="Move Video Clip Left">◀</button>
-          <button id="btn-tl-move-right" class="btn-tool" title="Move Video Clip Right">▶</button>
-          <button id="btn-tl-delete" class="btn-tool danger" title="Delete Selected (Del)">🗑 Delete</button>
+          <button id="btn-tl-move-left" class="btn-tool" title="Move Left">◀</button>
+          <button id="btn-tl-move-right" class="btn-tool" title="Move Right">▶</button>
+          <button id="btn-tl-delete" class="btn-tool danger" title="Delete Selected (Del)">🗑 Del</button>
         </div>
 
         <div class="tl-tools-right">
@@ -618,31 +744,21 @@
       <div class="timeline-body">
         <div class="track-headers">
           <div class="ruler-corner">TIME</div>
-          <div class="track-header">
-            <span class="track-badge text">T1</span>
-            <span>စာသား / Text</span>
-          </div>
-          <div class="track-header">
-            <span class="track-badge overlay">O1</span>
-            <span>Overlay / FX</span>
-          </div>
-          <div class="track-header">
-            <span class="track-badge video">V1</span>
-            <span>ဗီဒီယို / Video</span>
-          </div>
-          <div class="track-header">
-            <span class="track-badge audio">A1</span>
-            <span>အသံ / Audio</span>
-          </div>
+          <div class="track-header"><span class="track-badge text">T1</span><span>စာသား / Text</span></div>
+          <div class="track-header"><span class="track-badge overlay">O1</span><span>Overlay / FX</span></div>
+          <div class="track-header"><span class="track-badge video">V1</span><span>ဗီဒီယို / Video</span></div>
+          <div class="track-header"><span class="track-badge audio">A1</span><span>BGM / Music</span></div>
+          <div class="track-header"><span class="track-badge audio2">A2</span><span>Voice / SFX</span></div>
         </div>
 
         <div id="timeline-scroll" class="timeline-scroll">
           <div id="timeline-canvas" class="timeline-canvas">
-            <canvas id="ruler-canvas" class="ruler-canvas" height="26"></canvas>
+            <canvas id="ruler-canvas" class="ruler-canvas" height="24"></canvas>
             <div id="track-text" class="track-lane track-text" data-track="text"></div>
             <div id="track-overlay" class="track-lane track-overlay" data-track="overlay"></div>
             <div id="track-video" class="track-lane track-video" data-track="video"></div>
-            <div id="track-audio" class="track-lane track-audio" data-track="audio"></div>
+            <div id="track-audio-1" class="track-lane track-audio" data-track="audio1"></div>
+            <div id="track-audio-2" class="track-lane track-audio" data-track="audio2"></div>
             <div id="playhead" class="playhead">
               <div class="playhead-cap"></div>
               <div class="playhead-line"></div>
@@ -653,7 +769,7 @@
     </section>
   </div>
 
-  <!-- EXPORT MODAL -->
+  <!-- EXPORT MODAL (WITH PLATFORM PRESETS & GPU ACCELERATION) -->
   <div id="export-modal" class="modal-backdrop" hidden>
     <div class="modal-card">
       <div class="modal-header">
@@ -661,6 +777,13 @@
         <button id="btn-export-close" class="btn-icon">✕</button>
       </div>
       <div class="modal-body">
+        <div class="platform-presets" id="export-platform-presets">
+          <button class="chip" data-preset="youtube">▶ YouTube 1080p60</button>
+          <button class="chip" data-preset="tiktok">📱 TikTok / Reels 9:16</button>
+          <button class="chip" data-preset="facebook">📘 Facebook HD</button>
+          <button class="chip" data-preset="telegram">✈ Telegram Small</button>
+        </div>
+
         <div class="grid-2">
           <label class="modal-field">
             <span data-i18n="exportFormat">ဖိုင်အမျိုးအစား / Format</span>
@@ -698,6 +821,14 @@
             </select>
           </label>
         </div>
+
+        <label class="modal-field">
+          <span>Hardware Acceleration / GPU Fast Export</span>
+          <select id="exp-hwaccel">
+            <option value="auto" selected>Auto GPU (NVIDIA NVENC / Intel QSV / AMD AMF → CPU Fallback)</option>
+            <option value="cpu">CPU Only (libx264 — Max Compatibility)</option>
+          </select>
+        </label>
 
         <div id="export-summary" class="export-summary"></div>
 

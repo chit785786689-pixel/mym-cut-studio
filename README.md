@@ -1,27 +1,25 @@
-# MYM Cut Studio v1.1.0 — PC Desktop Video Editing Software
+# MYM Cut Studio v1.2.0 — PC Desktop Video Editing Software
 
-**MYM Cut Studio** သည် Windows နှင့် Linux PC များအတွက် Electron + FFmpeg ဖြင့် တည်ဆောက်ထားသော မြန်မာ + English တွဲဖက် Video Editing Software ဖြစ်ပါသည်။
+**MYM Cut Studio** သည် Windows နှင့် Linux PC များအတွက် Electron + FFmpeg ဖြင့် တည်ဆောက်ထားသော မြန်မာ + English တွဲဖက် **CapCut-Style Pro Desktop Video Editor** ဖြစ်ပါသည်။ (100% Free, Offline, Watermark မပါ)
 
-## ပါဝင်သော Feature များ (v1.1.0)
+## ပါဝင်သော Feature များ (v1.2.0 — CapCut-Style Pro Pack)
 
-- **Multi-clip Timeline (V1)**: ဗီဒီယိုဖိုင်များစွာ ထည့်ခြင်း၊ Trim၊ Split (`S`)၊ **Drag-to-Reorder**၊ **Freeze Frame (`F`)**၊ **Reverse Video/Audio**၊ **Magnetic Snap (`🧲`)**၊ Undo/Redo (`Ctrl+Z` / `Ctrl+Y`)
-- **Transitions (ကလစ်အကူးအပြောင်း)**: Crossfade, Fade to Black, Dissolve, Slide Left/Right, Wipe Left, Zoom In (`xfade` + `acrossfade`)
-- **Overlay Track (O1 — FX / Logo / Green Screen)**:
-  - **Logo / Watermark & Photo Overlay**: PNG/JPG ပုံများကို Opacity, Scale, Corner presets နှင့် Canvas drag position ဖြင့် ထပ်တင်ခြင်း
-  - **Blur & Mosaic Privacy Box**: Password, Email, မျက်နှာ စသည်တို့ကို Gaussian Blur သို့မဟုတ် Mosaic Pixelate ဖြင့် ဝါးခြင်း
-  - **Green Screen (Chroma Key)**: အစိမ်း/အပြာ နောက်ခံ ဗီဒီယိုများကို နောက်ခံဖျက်၍ ထပ်ထည့်ခြင်း (`colorkey`)
-- **Text Overlays & Subtitles (T1)**: မြန်မာ Unicode + English စာသား/စာတန်းထိုးများ၊ **Animations** (*Fade, Slide Up, Pop In, Typewriter*)၊ **Fonts** (*Noto Sans Myanmar, Padauk, Pyidaungsu, Poppins, Inter, Georgia, JetBrains Mono*)၊ Shadow/BG Box/Stroke နှင့် **SRT Import & Export**
-- **Audio & Voice-Over (A1)**:
-  - **🎙 Record Voice-Over**: PC Microphone ဖြင့် အသံတိုက်ရိုက်သွင်းပြီး A1 track ထဲ တန်းထည့်ခြင်း
-  - **Audio Noise Reduction**: ဆူညံသံ/လေသံ ဖယ်ရှားပေးသည့် `afftdn` + `highpass/lowpass` filter (V1 နှင့် A1 နှစ်ခုလုံးတွင်)
-  - BGM Waveform, Trim, Volume (0–200%), Mute, Fade In/Out
-- **Color & Filters**: 8 Presets (`Original`, `Cinematic`, `Warm`, `Cool`, `Vintage`, `B&W`, `Vivid`, `Fade`) + Brightness, Contrast, Saturation, Gamma + Apply to All Clips
-- **Speed, Crop & Rotate**: `0.25x – 4.0x` Speed (audio sync), Rotate (`±90°`), Flip H/V, Crop, Aspect Ratio (`16:9`, `9:16`, `1:1`, `4:3`)
-- **Native FFmpeg Export & Auto-Save**: `MP4 (H.264 + AAC)`, `MKV`, `WebM`, `GIF` (1080p / 720p / 480p / 9:16 / 1:1), `.mymcut` Project Save/Open, **Auto-Save & Restore**, နှင့် Custom App Icon
+- **5-Track Timeline (`T1`, `O1`, `V1`, `A1`, `A2`)**: Multi-clip Trim, Split (`S`), Freeze Frame (`F`), Reverse, Drag-to-Reorder, Magnetic Snap (`🧲`), Undo/Redo, Auto-Save
+- **Keyframe Zoom & Pan (Ken Burns)**: Zoom In/Out, Pan Left/Right, Custom Start/End Zoom & Focus Point
+- **9:16 Auto-Blur Background & Split Screen**: 16:9 ဗီဒီယိုကို TikTok/Reels/Shorts (9:16) ပြောင်းလျှင် နောက်ခံ Blur ဖြည့်ပေးခြင်း + 2-Video Split Screen (Left/Right, Top/Bottom)
+- **Callouts, Arrows & Stickers (O1)**: Arrow (မြှားပြ), Highlight Box, Circle Ring, Subscribe Badge, Like Badge + Canvas drag & rotate
+- **Video Effects & Stabilization**: Vignette, Sharpen, Film Grain, RGB Glitch, Camera Shake, Video Stabilization (`deshake`) + 8 Transitions (`xfade`) + 8 Color Filter Presets
+- **Overlay FX (O1)**: Logo/Photo Watermark, Blur & Mosaic Privacy Box, Green Screen (Chroma Key)
+- **Text & Subtitles (T1)**: Myanmar Unicode + English, Fonts (*Noto Sans Myanmar, Padauk, Pyidaungsu, Poppins, Inter, Georgia, JetBrains Mono*), Animations (*Fade, Slide Up, Pop In, Typewriter*), SRT Import/Export
+- **Pro Audio Suite (A1 BGM + A2 Voice/SFX)**:
+  - **Audio Detach** (V1 မှ A2 သို့ အသံခွဲထုတ်)
+  - **Auto-Ducking** (စကားပြောချိန် BGM အသံအလိုအလျောက်လျှော့ `sidechaincompress`)
+  - **Voice Changer** (*Deep, Chipmunk, Robot, Echo*) + **Audio EQ** (*Voice Clarity, Bass+, Loudnorm*) + **Noise Reduction** (`afftdn`)
+  - **Voice-Over Mic Recorder** + **Built-in Sound Effects** (*Click, Pop, Whoosh, Ding, Chime*)
+- **Creator Export Suite**: **Thumbnail Snapshot (`📷`)**, **GPU Hardware Acceleration** auto-detect (NVIDIA NVENC / Intel QSV / AMD AMF → CPU fallback), One-Click Platform Presets (*YouTube 1080p60, TikTok/Reels 9:16, Facebook HD, Telegram Compact*)
 
 ## စတင်အသုံးပြုနည်း
-
-- **Windows**: GitHub Releases မှ `MYM.Cut.Studio.Setup.1.1.0.exe` (သို့မဟုတ် Portable `.exe`) ကို ဒေါင်းလုဒ်ဆွဲဖွင့်ပါ။
+- **Windows**: GitHub Releases မှ `MYM.Cut.Studio.Setup.1.2.0.exe` သို့မဟုတ် Portable `.exe` ကို ဒေါင်းလုဒ်ဆွဲဖွင့်ပါ။
 - **Run from Source**: `npm install && npm start`
 - **Build Installers**: `npm run build:win` / `npm run build:linux`
 - **Test Engine**: `npm run test:engine`
