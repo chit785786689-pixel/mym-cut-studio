@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     strategy:
@@ -43,3 +46,27 @@ jobs:
             dist/*.exe
             dist/*.AppImage
             dist/*.deb
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows & Linux Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Publish to GitHub Release (v1.0.0)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -la release-files/
+          if gh release view v1.0.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v1.0.0 release-files/* --clobber --repo "${{ github.repository }}"
+          else
+            gh release create v1.0.0 release-files/* \
+              --repo "${{ github.repository }}" \
+              --title "MYM Cut Studio v1.0.0 (Windows & Linux)" \
+              --notes "MYM Cut Studio — Bilingual (Myanmar + English) PC Desktop Video Editing Software. Download the Windows Setup (.exe), Portable (.exe), or Linux (.AppImage / .deb) installer below."
+          fi

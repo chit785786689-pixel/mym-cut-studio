@@ -8,9 +8,9 @@
   "scripts": {
     "start": "electron .",
     "test:engine": "node tests/test-ffmpeg-engine.js",
-    "build:win": "electron-builder --win",
-    "build:linux": "electron-builder --linux",
-    "build:all": "electron-builder --win --linux"
+    "build:win": "electron-builder --win --publish never",
+    "build:linux": "electron-builder --linux --publish never",
+    "build:all": "electron-builder --win --linux --publish never"
   },
   "keywords": [
     "video-editor",
