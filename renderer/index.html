@@ -2,8 +2,8 @@
 <html lang="my">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MYM Cut Studio v1.2 — Video Editing Software</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>MYM Cut Studio v1.3 — Video Editing Software</title>
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,7 @@
       <div class="topbar-left">
         <div class="brand">
           <img src="icon.png" class="brand-logo-img" alt="MYM Cut Studio">
-          <h1 class="brand-title">MYM Cut Studio <span class="ver-tag">v1.2</span></h1>
+          <h1 class="brand-title">MYM Cut Studio <span class="ver-tag">v1.3</span></h1>
         </div>
 
         <div class="topbar-divider"></div>
@@ -767,6 +767,18 @@
         </div>
       </div>
     </section>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR (SHOWN ON PHONE/TABLET <= 960px) -->
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile Tool Navigation">
+      <button class="mobile-nav-btn active" data-mob-pane="timeline"><span>🎬</span><small>Timeline</small></button>
+      <button class="mobile-nav-btn" data-mob-pane="media"><span>📁</span><small>Media</small></button>
+      <button class="mobile-nav-btn" data-mob-pane="effects"><span>✨</span><small>FX/Trans</small></button>
+      <button class="mobile-nav-btn" data-mob-pane="video"><span>✂️</span><small>Edit</small></button>
+      <button class="mobile-nav-btn" data-mob-pane="color"><span>🎨</span><small>Color</small></button>
+      <button class="mobile-nav-btn" data-mob-pane="overlay"><span>◫</span><small>Overlay</small></button>
+      <button class="mobile-nav-btn" data-mob-pane="text"><span>🔤</span><small>Text</small></button>
+      <button class="mobile-nav-btn" data-mob-pane="audio"><span>🔊</span><small>Audio</small></button>
+    </nav>
   </div>
 
   <!-- EXPORT MODAL (WITH PLATFORM PRESETS & GPU ACCELERATION) -->

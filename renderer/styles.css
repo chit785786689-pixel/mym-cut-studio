@@ -1173,3 +1173,288 @@ kbd {
   z-index: 200;
   font-size: 12.5px;
 }
+
+/* TOUCH SUPPORT & MOBILE NAVIGATION */
+#preview-canvas,
+.ruler-canvas,
+.playhead-cap,
+.trim-handle,
+.tl-clip {
+  touch-action: none;
+}
+
+.mobile-nav {
+  display: none;
+}
+
+/* CAPCUT-MOBILE RESPONSIVE LAYOUT (PHONES & TABLETS <= 960px) */
+@media (max-width: 960px) {
+  .studio-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100vw;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow: hidden;
+  }
+
+  /* Compact Single-Line Mobile Topbar */
+  .topbar {
+    order: 1;
+    flex: 0 0 46px;
+    height: 46px;
+    padding: 0 8px;
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .topbar-left,
+  .topbar-right,
+  .topbar-group {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .brand {
+    gap: 5px;
+  }
+  .brand-logo-img {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .topbar-divider,
+  .project-name-input,
+  #btn-open-project,
+  #btn-save-project,
+  #autosave-status,
+  #ffmpeg-badge,
+  #lang-select,
+  #btn-shortcuts {
+    display: none;
+  }
+  #aspect-select {
+    font-size: 10.5px;
+    padding: 4px 4px;
+    max-width: 70px;
+  }
+  #btn-bg-mode {
+    font-size: 10px;
+    padding: 4px 5px;
+    white-space: nowrap;
+  }
+  #btn-export-open {
+    padding: 5px 9px;
+    font-size: 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #btn-export-open span {
+    display: none;
+  }
+  #btn-export-open::after {
+    content: "Export";
+  }
+
+  /* Flatten Workspace so Monitor stays on top (order:2) & active drawer below (order:3) */
+  .workspace {
+    display: contents;
+  }
+
+  /* Center Preview Monitor ALWAYS visible right below Topbar */
+  .panel-center {
+    order: 2;
+    flex: 0 0 auto;
+    height: 35dvh;
+    min-height: 196px;
+    max-height: 310px;
+    border-bottom: 1px solid var(--border);
+  }
+  .monitor-header {
+    padding: 4px 8px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    gap: 6px;
+  }
+  .monitor-label {
+    font-size: 10.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .monitor-meta {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .monitor-stage {
+    padding: 6px 8px;
+  }
+  #preview-canvas {
+    max-height: calc(35dvh - 82px);
+  }
+  .transport-bar {
+    padding: 5px 10px;
+    gap: 6px;
+  }
+  .volume-mini {
+    display: none;
+  }
+  .timecode {
+    font-size: 11px;
+  }
+  .btn-play {
+    width: 30px;
+    height: 30px;
+  }
+
+  /* Lower Drawer Zone (order:3) — ONLY active pane shown */
+  .panel-left,
+  .panel-right,
+  .timeline-dock {
+    order: 3;
+    display: none !important;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    border: none;
+  }
+
+  #app[data-mobile-pane="timeline"] .timeline-dock,
+  #app:not([data-mobile-pane]) .timeline-dock {
+    display: flex !important;
+  }
+
+  #app[data-mobile-pane="media"] .panel-left,
+  #app[data-mobile-pane="effects"] .panel-left {
+    display: flex !important;
+  }
+
+  #app[data-mobile-pane="video"] .panel-right,
+  #app[data-mobile-pane="color"] .panel-right,
+  #app[data-mobile-pane="overlay"] .panel-right,
+  #app[data-mobile-pane="text"] .panel-right,
+  #app[data-mobile-pane="audio"] .panel-right {
+    display: flex !important;
+  }
+
+  .panel-left .panel-tabs,
+  .panel-right .panel-tabs {
+    display: none;
+  }
+
+  /* Touch-friendly Timeline */
+  .timeline-toolbar {
+    padding: 4px 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 5px;
+  }
+  .tl-tools-left,
+  .tl-tools-right {
+    flex-shrink: 0;
+  }
+  .tl-tools-right input[type="range"] {
+    width: 60px;
+  }
+  .timeline-body {
+    grid-template-columns: 44px minmax(0, 1fr);
+    overflow-y: auto;
+  }
+  .ruler-corner {
+    justify-content: center;
+    padding: 0 2px;
+    font-size: 8.5px;
+  }
+  .track-header {
+    justify-content: center;
+    padding: 0 4px;
+  }
+  .track-header span:last-child {
+    display: none;
+  }
+  .timeline-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Larger Touch Handles & Sliders */
+  .trim-handle {
+    width: 14px;
+  }
+  input[type="range"] {
+    height: 6px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+  }
+  .btn-tool,
+  .btn-secondary,
+  .chip {
+    min-height: 30px;
+  }
+
+  /* CapCut-Style Bottom Navigation Bar (order:4) */
+  .mobile-nav {
+    order: 4;
+    display: flex;
+    flex: 0 0 56px;
+    background: #121519;
+    border-top: 1px solid var(--border-strong);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 4px;
+    gap: 2px;
+  }
+  .mobile-nav-btn {
+    flex: 1 0 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 6px;
+    padding: 4px 2px;
+    font-size: 15px;
+  }
+  .mobile-nav-btn small {
+    font-size: 9px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .mobile-nav-btn.active {
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .modal-card {
+    width: 95vw;
+    max-height: 88dvh;
+    overflow-y: auto;
+  }
+  .toast {
+    bottom: 66px;
+    right: 12px;
+    left: 12px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 520px) {
+  .brand-title {
+    display: none;
+  }
+  .monitor-label {
+    display: none;
+  }
+  .monitor-header {
+    justify-content: flex-end;
+  }
+}

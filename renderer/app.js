@@ -717,6 +717,60 @@
     showToast(`SFX (${sfxId}) ကို A2 track ထဲ ထည့်ပြီးပါပြီ!`);
   }
 
+  // --- Capacitor Android Native Save & Share Helper ---
+  const isMobileApp = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const res = String(reader.result || '');
+        const comma = res.indexOf(',');
+        resolve(comma !== -1 ? res.slice(comma + 1) : res);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function saveMobileFile(base64Data, fileName) {
+    const capPlugins = window.Capacitor && window.Capacitor.Plugins;
+    const Filesystem = capPlugins && capPlugins.Filesystem;
+    const Share = capPlugins && capPlugins.Share;
+    if (!Filesystem) return null;
+
+    let writeRes = null;
+    try {
+      writeRes = await Filesystem.writeFile({
+        path: `MYM_Cut_Studio/${fileName}`,
+        data: base64Data,
+        directory: 'DOCUMENTS',
+        recursive: true
+      });
+    } catch (_) {
+      writeRes = await Filesystem.writeFile({
+        path: fileName,
+        data: base64Data,
+        directory: 'CACHE',
+        recursive: true
+      });
+    }
+
+    if (Share && writeRes && writeRes.uri) {
+      try {
+        await Share.share({
+          title: fileName,
+          text: 'Exported with MYM Cut Studio',
+          url: writeRes.uri,
+          dialogTitle: 'Save or Share File'
+        });
+      } catch (_) {
+        // User dismissed share sheet; file is already saved
+      }
+    }
+    return writeRes ? writeRes.uri : null;
+  }
+
   // --- Thumbnail Snapshot ---
   async function saveThumbnailSnapshot() {
     renderPreviewFrame();
@@ -725,6 +779,10 @@
     if (isDesktop && api.saveSnapshot) {
       const saved = await api.saveSnapshot({ base64: dataUrl, defaultName });
       if (saved) showToast('Thumbnail ပုံ သိမ်းပြီးပါပြီ / Snapshot saved!');
+    } else if (isMobileApp) {
+      const b64 = dataUrl.replace(/^data:image\/png;base64,/, '');
+      const uri = await saveMobileFile(b64, defaultName);
+      if (uri) showToast('Thumbnail ဖုန်းထဲ သိမ်းပြီးပါပြီ / Saved to Documents!');
     } else {
       const a = document.createElement('a');
       a.href = dataUrl;
@@ -2143,7 +2201,7 @@
         <div class="trim-handle right"></div>
       `;
 
-      el.addEventListener('mousedown', (e) => {
+      el.addEventListener('pointerdown', (e) => {
         if (e.target.classList.contains('trim-handle')) return;
         state.selected = { type: 'audio', id: ac.id };
         switchInspectorTab('audio');
@@ -2209,7 +2267,7 @@
       const hRight = document.createElement('div'); hRight.className = 'trim-handle right';
       el.appendChild(hLeft); el.appendChild(hRight);
 
-      el.addEventListener('mousedown', (e) => {
+      el.addEventListener('pointerdown', (e) => {
         if (e.target.classList.contains('trim-handle')) return;
         state.selected = { type: 'video', id: clip.id };
         switchInspectorTab('video');
@@ -2220,8 +2278,9 @@
           let moved = false;
           const onMove = (ev) => { if (!moved && Math.abs(ev.clientX - startX) > 14) { moved = true; el.classList.add('dragging-reorder'); } };
           const onUp = (ev) => {
-            window.removeEventListener('mousemove', onMove);
-            window.removeEventListener('mouseup', onUp);
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
             el.classList.remove('dragging-reorder');
             if (!moved) return;
             const rect = dom.trackVideo.getBoundingClientRect();
@@ -2238,8 +2297,9 @@
               renderAll();
             }
           };
-          window.addEventListener('mousemove', onMove);
-          window.addEventListener('mouseup', onUp);
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
         }
       });
 
@@ -2273,7 +2333,7 @@
       const icon = ov.type === 'callout' ? '➔' : ov.type === 'blur' ? '◫' : ov.type === 'image' ? '🖼' : (ov.layout?.startsWith('split') ? '◧' : '🟩');
       el.innerHTML = `<div class="tl-clip-title">${icon} ${escapeHtml(ov.name)}</div><div class="tl-clip-meta">${dur.toFixed(1)}s</div><div class="trim-handle left"></div><div class="trim-handle right"></div>`;
 
-      el.addEventListener('mousedown', (e) => {
+      el.addEventListener('pointerdown', (e) => {
         if (e.target.classList.contains('trim-handle')) return;
         state.selected = { type: 'overlay', id: ov.id };
         switchInspectorTab('overlay');
@@ -2298,7 +2358,7 @@
       el.style.left = `${tc.start * pps}px`;
       el.style.width = `${Math.max(26, dur * pps)}px`;
       el.innerHTML = `<div class="tl-clip-title">T: ${escapeHtml(tc.text)}</div><div class="tl-clip-meta">${dur.toFixed(1)}s</div><div class="trim-handle left"></div><div class="trim-handle right"></div>`;
-      el.addEventListener('mousedown', (e) => {
+      el.addEventListener('pointerdown', (e) => {
         if (e.target.classList.contains('trim-handle')) return;
         state.selected = { type: 'text', id: tc.id };
         switchInspectorTab('text');
@@ -2330,13 +2390,19 @@
       onDelta(dx / state.zoom, origSnapshot);
       renderTimeline(); renderInspector(); renderPreviewFrame();
     };
-    const onUp = () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); if (pushed) scheduleAutoSave(); };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      if (pushed) scheduleAutoSave();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   }
 
   function attachTrimDrag(handleEl, onDeltaStep) {
-    handleEl.addEventListener('mousedown', (e) => {
+    handleEl.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       pushHistory();
       let prevX = e.clientX;
@@ -2345,9 +2411,15 @@
         onDeltaStep(dx / state.zoom);
         renderTimeline(); renderInspector(); renderPreviewFrame();
       };
-      const onUp = () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); scheduleAutoSave(); };
-      window.addEventListener('mousemove', onMove);
-      window.addEventListener('mouseup', onUp);
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        scheduleAutoSave();
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
     });
   }
 
@@ -2364,7 +2436,7 @@
     renderPreviewFrame();
   }
 
-  // --- Drag Text & Overlays Directly on Preview Canvas ---
+  // --- Drag Text & Overlays Directly on Preview Canvas (Touch + Mouse) ---
   function setupCanvasDragging() {
     let dragging = null;
     function getCanvasCoords(e) {
@@ -2374,7 +2446,7 @@
         y: ((e.clientY - rect.top) / rect.height) * dom.previewCanvas.height
       };
     }
-    dom.previewCanvas.addEventListener('mousedown', (e) => {
+    dom.previewCanvas.addEventListener('pointerdown', (e) => {
       const pt = getCanvasCoords(e);
       for (let i = activeHitboxes.length - 1; i >= 0; i--) {
         const h = activeHitboxes[i];
@@ -2388,7 +2460,7 @@
         }
       }
     });
-    window.addEventListener('mousemove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       const pt = getCanvasCoords(e);
       const nx = Math.max(4, Math.min(96, (pt.x / dom.previewCanvas.width) * 100));
@@ -2402,7 +2474,9 @@
       }
       renderInspector(); renderPreviewFrame();
     });
-    window.addEventListener('mouseup', () => { if (dragging) scheduleAutoSave(); dragging = null; });
+    const endDrag = () => { if (dragging) scheduleAutoSave(); dragging = null; };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
   }
 
   // --- Pre-render Callouts + Text Overlays to Transparent PNG for FFmpeg ---
@@ -2571,40 +2645,127 @@
     }
   }
 
+  // Shared Web Audio Mixer for Android Mobile & Browser Export (mixes V1 + O1 + A1 + A2!)
+  let mobileAudioCtx = null;
+  let mobileAudioDest = null;
+  const hookedAudioElements = new WeakMap();
+
+  function ensureMobileAudioMixer() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!mobileAudioCtx) {
+      mobileAudioCtx = new AudioCtx();
+      mobileAudioDest = mobileAudioCtx.createMediaStreamDestination();
+    }
+    if (mobileAudioCtx.state === 'suspended') {
+      mobileAudioCtx.resume().catch(() => {});
+    }
+    const hookEl = (el) => {
+      if (!el || hookedAudioElements.has(el)) return;
+      try {
+        const src = mobileAudioCtx.createMediaElementSource(el);
+        src.connect(mobileAudioDest);
+        src.connect(mobileAudioCtx.destination);
+        hookedAudioElements.set(el, src);
+      } catch (_) {}
+    };
+    for (const v of videoPool.values()) hookEl(v);
+    for (const v of chromaVideoPool.values()) hookEl(v);
+    for (const a of audioPool.values()) hookEl(a);
+    return mobileAudioDest.stream;
+  }
+
+  function pickBestMobileMimeType() {
+    const candidates = [
+      { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+      { mime: 'video/mp4', ext: 'mp4' },
+      { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+      { mime: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+      { mime: 'video/webm', ext: 'webm' }
+    ];
+    for (const c of candidates) {
+      if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(c.mime)) return c;
+    }
+    return { mime: 'video/webm', ext: 'webm' };
+  }
+
   async function runBrowserFallbackExport(fps) {
     state.isExporting = true;
     dom.btnExportStart.disabled = true;
+    dom.exportDoneBox.hidden = false;
+    dom.exportDoneBox.hidden = true;
     dom.exportProgressBox.hidden = false;
-    dom.exportStatusText.textContent = 'Recording Browser WebM...';
+    const picked = pickBestMobileMimeType();
+    dom.exportStatusText.textContent = isMobileApp
+      ? `Exporting Android ${picked.ext.toUpperCase()} (Video + Audio)...`
+      : `Recording ${picked.ext.toUpperCase()} (Video + Audio)...`;
+
     try {
-      const stream = dom.previewCanvas.captureStream(fps);
-      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const videoStream = dom.previewCanvas.captureStream(fps);
+      const audioStream = ensureMobileAudioMixer();
+      const tracks = [...videoStream.getVideoTracks()];
+      if (audioStream) tracks.push(...audioStream.getAudioTracks());
+      const combinedStream = new MediaStream(tracks);
+
+      const recorder = new MediaRecorder(combinedStream, {
+        mimeType: picked.mime,
+        videoBitsPerSecond: 4500000
+      });
       const chunks = [];
       recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-      const donePromise = new Promise((resolve) => {
-        recorder.onstop = () => {
-          const blob = new Blob(chunks, { type: 'video/webm' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url; a.download = `${state.projectName.replace(/\s+/g, '_')}.webm`; a.click();
-          URL.revokeObjectURL(url);
-          resolve();
+
+      const fileName = `${state.projectName.replace(/[^a-zA-Z0-9_-]/g, '_') || 'MYM_Cut'}_${Date.now().toString().slice(-4)}.${picked.ext}`;
+      const donePromise = new Promise((resolve, reject) => {
+        recorder.onstop = async () => {
+          try {
+            const blob = new Blob(chunks, { type: picked.mime });
+            if (isMobileApp) {
+              dom.exportStatusText.textContent = 'Saving to phone storage...';
+              const b64 = await blobToBase64(blob);
+              await saveMobileFile(b64, fileName);
+            } else {
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url; a.download = fileName; a.click();
+              URL.revokeObjectURL(url);
+            }
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
         };
       });
+
       const total = getTotalDuration();
-      seekTo(0); recorder.start(); startPlayback();
+      seekTo(0);
+      recorder.start(250);
+      startPlayback();
+
       const poll = setInterval(() => {
         const pct = Math.min(99, Math.round((state.playhead / Math.max(0.1, total)) * 100));
-        dom.exportPctText.textContent = `${pct}%`; dom.exportProgressBar.style.width = `${pct}%`;
-        if (!state.playing) { clearInterval(poll); recorder.stop(); }
+        dom.exportPctText.textContent = `${pct}%`;
+        dom.exportProgressBar.style.width = `${pct}%`;
+        if (!state.playing) {
+          clearInterval(poll);
+          if (recorder.state !== 'inactive') recorder.stop();
+        }
       }, 150);
+
       await donePromise;
-      dom.exportPctText.textContent = '100%'; dom.exportProgressBar.style.width = '100%';
-      dom.exportDoneMsg.textContent = 'WebM Download Complete!'; dom.exportDoneBox.hidden = false;
+      dom.exportPctText.textContent = '100%';
+      dom.exportProgressBar.style.width = '100%';
+      dom.exportDoneMsg.textContent = isMobileApp
+        ? `ဖုန်းထဲ သိမ်းပြီးပါပြီ (Documents/MYM_Cut_Studio/${fileName})`
+        : `${picked.ext.toUpperCase()} Download Complete!`;
+      dom.exportDoneBox.hidden = false;
+      dom.btnRevealExport.hidden = !isDesktop;
+      showToast('ဗီဒီယို ထုတ်ယူပြီးပါပြီ / Export complete!');
     } catch (err) {
-      showToast(`Export Error: ${err.message}`);
+      showToast(`Export Error: ${err.message}`, 5000);
+      dom.exportStatusText.textContent = err.message;
     } finally {
-      state.isExporting = false; dom.btnExportStart.disabled = false;
+      state.isExporting = false;
+      dom.btnExportStart.disabled = false;
     }
   }
 
@@ -2744,7 +2905,26 @@
     dom.btnNextFrame.addEventListener('click', () => seekTo(state.playhead + 1 / 30));
     dom.masterVolume.addEventListener('input', (e) => { state.masterVolume = Number(e.target.value) / 100; syncMediaElementsToPlayhead(false); });
 
-    // Ruler & Playhead Scrub
+    // Mobile Bottom Navigation Bar (CapCut Mobile Drawer Switcher)
+    const appShell = $('#app');
+    function setMobilePane(pane) {
+      appShell.dataset.mobilePane = pane;
+      $$('[data-mob-pane]').forEach((b) => b.classList.toggle('active', b.dataset.mobPane === pane));
+      if (pane === 'media' || pane === 'effects') {
+        $$('[data-left-tab]').forEach((b) => b.classList.toggle('active', b.dataset.leftTab === pane));
+        $$('[id^="left-tab-"]').forEach((s) => s.classList.toggle('active', s.id === `left-tab-${pane}`));
+      } else if (['video', 'color', 'overlay', 'text', 'audio'].includes(pane)) {
+        switchInspectorTab(pane);
+      } else if (pane === 'timeline') {
+        requestAnimationFrame(() => renderTimeline());
+      }
+    }
+    $$('[data-mob-pane]').forEach((btn) => {
+      btn.addEventListener('click', () => setMobilePane(btn.dataset.mobPane));
+    });
+    appShell.dataset.mobilePane = 'timeline';
+
+    // Ruler & Playhead Scrub (Touch + Mouse Pointer Events)
     const scrubFromClientX = (clientX) => {
       const rect = dom.timelineCanvas.getBoundingClientRect();
       seekTo(snapTime(Math.max(0, (clientX - rect.left) / state.zoom)));
@@ -2752,11 +2932,17 @@
     const startScrub = (e) => {
       pausePlayback(); scrubFromClientX(e.clientX);
       const onMove = (ev) => scrubFromClientX(ev.clientX);
-      const onUp = () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
-      window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
     };
-    dom.rulerCanvas.addEventListener('mousedown', startScrub);
-    dom.playhead.querySelector('.playhead-cap').addEventListener('mousedown', startScrub);
+    dom.rulerCanvas.addEventListener('pointerdown', startScrub);
+    dom.playhead.querySelector('.playhead-cap').addEventListener('pointerdown', startScrub);
 
     // Timeline Toolbar
     dom.btnTlSplit.addEventListener('click', splitSelectedOrActiveVideo);
@@ -2995,6 +3181,9 @@
         dom.ffmpegBadge.textContent = 'FFmpeg Missing';
         dom.ffmpegBadge.classList.add('warn');
       }
+    } else if (isMobileApp) {
+      dom.ffmpegBadge.textContent = 'Android Mobile';
+      dom.ffmpegBadge.classList.add('ok');
     } else {
       dom.ffmpegBadge.textContent = 'Browser Mode';
       dom.ffmpegBadge.classList.add('warn');

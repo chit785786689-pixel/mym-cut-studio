@@ -1,4 +1,4 @@
-name: Build MYM Cut Studio (Windows & Linux)
+name: Build MYM Cut Studio (Windows, Linux & Android)
 
 on:
   push:
@@ -47,26 +47,81 @@ jobs:
             dist/*.AppImage
             dist/*.deb
 
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ensure Pillow for Android Icon Generation
+        run: python3 -c "import PIL" 2>/dev/null || pip install --quiet pillow
+
+      - name: Prepare Mobile Web Assets
+        run: node scripts/prepare-mobile.js
+
+      - name: Install Capacitor Dependencies
+        working-directory: mobile
+        run: npm install
+
+      - name: Add & Sync Capacitor Android Platform
+        working-directory: mobile
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure Android Icons, Permissions & Version
+        run: node scripts/configure-android.js
+
+      - name: Build Android APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare APK Artifact
+        run: |
+          mkdir -p dist-android
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist-android/MYM-Cut-Studio-v1.3.0-Android.apk
+          ls -lh dist-android/
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mym-cut-studio-android
+          path: dist-android/*.apk
+
   release:
-    needs: build
+    needs: [build, build-android]
     runs-on: ubuntu-latest
     steps:
-      - name: Download Windows & Linux Artifacts
+      - name: Download Windows, Linux & Android Artifacts
         uses: actions/download-artifact@v4
         with:
           path: release-files
           merge-multiple: true
 
-      - name: Publish to GitHub Release (v1.2.0)
+      - name: Publish to GitHub Release (v1.3.0)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -la release-files/
-          if gh release view v1.2.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload v1.2.0 release-files/* --clobber --repo "${{ github.repository }}"
+          if gh release view v1.3.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v1.3.0 release-files/* --clobber --repo "${{ github.repository }}"
           else
-            gh release create v1.2.0 release-files/* \
+            gh release create v1.3.0 release-files/* \
               --repo "${{ github.repository }}" \
-              --title "MYM Cut Studio v1.2.0 — CapCut-Style Pro Pack (Windows & Linux)" \
-              --notes "MYM Cut Studio v1.2.0 — New features: Keyframe Zoom & Pan (Ken Burns), 9:16 Vertical Blur Background, Split Screen (2-Video Layout), Callouts/Arrows/Stickers, Video FX & Stabilization (Vignette, Sharpen, Grain, RGB Glitch, Shake, Deshake), Audio Detach (V1->A2), Auto-Ducking BGM, Voice Changer (Deep/Chipmunk/Robot/Echo), Audio EQ & Loudnorm, Built-in SFX Library (A2), Thumbnail Snapshot, GPU Hardware Acceleration (NVENC/QSV/AMF), and One-Click Platform Export Presets."
+              --title "MYM Cut Studio v1.3.0 — Desktop (Windows/Linux) & Android APK" \
+              --notes "MYM Cut Studio v1.3.0 — Now available for Windows (.exe), Linux (.AppImage / .deb), AND Android Mobile (.apk)! Includes CapCut Mobile touch layout, Pointer Events touch scrubbing/dragging/trimming, audio-mixed mobile video export with native Android Save/Share, custom Android launcher icon, plus all v1.2 Pro Pack features."
           fi
