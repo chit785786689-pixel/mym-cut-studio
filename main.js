@@ -10,12 +10,14 @@ let mainWindow = null;
 let activeExportJob = null;
 
 function createWindow() {
+  const iconPath = path.join(__dirname, 'build', 'icon.png');
   mainWindow = new BrowserWindow({
-    width: 1460,
-    height: 920,
-    minWidth: 1080,
-    minHeight: 700,
-    title: 'MYM Cut Studio — Video Editor',
+    width: 1480,
+    height: 940,
+    minWidth: 1120,
+    minHeight: 720,
+    title: 'MYM Cut Studio v1.1 — Video Editor',
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
     backgroundColor: '#111315',
     show: false,
     webPreferences: {
@@ -32,7 +34,6 @@ function createWindow() {
 
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
-  // Minimal clean application menu
   const template = [
     {
       label: 'File',
@@ -72,13 +73,15 @@ async function inspectMediaFiles(filePaths) {
     if (!fp || !fs.existsSync(fp)) continue;
     try {
       const info = await ffmpegEngine.probeMedia(fp);
-      const isVideo = info.hasVideo;
+      const mediaType = info.isImage ? 'image' : info.hasVideo ? 'video' : 'audio';
       let thumbnail = null;
       let waveform = [];
 
-      if (isVideo) {
+      if (mediaType === 'video') {
         const seekAt = info.duration > 1 ? Math.min(1.0, info.duration * 0.2) : 0;
         thumbnail = await ffmpegEngine.extractThumbnail(fp, seekAt);
+      } else if (mediaType === 'image') {
+        thumbnail = pathToFileURL(fp).href;
       }
       if (info.hasAudio) {
         waveform = await ffmpegEngine.extractWaveformPeaks(fp, 72);
@@ -86,7 +89,7 @@ async function inspectMediaFiles(filePaths) {
 
       results.push({
         ...info,
-        type: isVideo ? 'video' : 'audio',
+        type: mediaType,
         fileUrl: pathToFileURL(fp).href,
         thumbnail,
         waveform
@@ -111,7 +114,12 @@ function registerIpcHandlers() {
     const filters =
       kind === 'audio'
         ? [
-            { name: 'Audio Files', extensions: ['mp3', 'wav', 'aac', 'm4a', 'ogg', 'flac', 'opus'] },
+            { name: 'Audio Files', extensions: ['mp3', 'wav', 'aac', 'm4a', 'ogg', 'flac', 'opus', 'webm'] },
+            { name: 'All Files', extensions: ['*'] }
+          ]
+        : kind === 'image'
+        ? [
+            { name: 'Image / Logo Files', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp'] },
             { name: 'All Files', extensions: ['*'] }
           ]
         : kind === 'video'
@@ -121,8 +129,8 @@ function registerIpcHandlers() {
           ]
         : [
             {
-              name: 'Media Files (Video & Audio)',
-              extensions: ['mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v', 'mp3', 'wav', 'aac', 'm4a', 'ogg', 'flac']
+              name: 'Media Files (Video, Audio, Image)',
+              extensions: ['mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v', 'mp3', 'wav', 'aac', 'm4a', 'ogg', 'flac', 'png', 'jpg', 'jpeg', 'webp']
             },
             { name: 'All Files', extensions: ['*'] }
           ];
@@ -139,6 +147,34 @@ function registerIpcHandlers() {
   ipcMain.handle('media:probe-files', async (_event, filePaths) => {
     if (!Array.isArray(filePaths)) return [];
     return inspectMediaFiles(filePaths);
+  });
+
+  ipcMain.handle('voiceover:save', async (_event, payload) => {
+    const voiceDir = path.join(app.getPath('userData'), 'voiceovers');
+    fs.mkdirSync(voiceDir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const fileName = `VoiceOver_${stamp}.webm`;
+    const filePath = path.join(voiceDir, fileName);
+
+    const buf = Buffer.from(payload.base64, 'base64');
+    fs.writeFileSync(filePath, buf);
+
+    const probed = await inspectMediaFiles([filePath]);
+    if (probed.length && !probed[0].error) {
+      if (!probed[0].duration || probed[0].duration < 0.1) {
+        probed[0].duration = Number(payload.durationSec) || 2;
+      }
+      return probed[0];
+    }
+    return {
+      filePath,
+      fileName,
+      fileUrl: pathToFileURL(filePath).href,
+      type: 'audio',
+      duration: Number(payload.durationSec) || 2,
+      hasAudio: true,
+      waveform: []
+    };
   });
 
   ipcMain.handle('dialog:open-srt', async () => {

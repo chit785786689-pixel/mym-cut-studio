@@ -4,37 +4,39 @@ window.MYM_I18N = {
   openProject: { both: 'ဖွင့်မယ် / Open', my: 'ဖွင့်မယ်', en: 'Open' },
   saveProject: { both: 'သိမ်းမယ် / Save', my: 'သိမ်းမယ်', en: 'Save' },
   exportBtn: { both: 'ထုတ်ယူမယ် / Export', my: 'ထုတ်ယူမယ်', en: 'Export' },
-  tabMedia: { both: 'မီဒီယာ / Media', my: 'မီဒီယာ', en: 'Media' },
-  tabText: { both: 'စာသား / Text', my: 'စာသား', en: 'Text' },
-  tabFilters: { both: 'Filter', my: 'Filter', en: 'Filters' },
   dropTitle: {
-    both: 'ဗီဒီယို / အသံဖိုင် ဆွဲထည့်ပါ',
-    my: 'ဗီဒီယို / အသံဖိုင် ဆွဲထည့်ပါ',
-    en: 'Drop Video or Audio Files Here'
+    both: 'ဗီဒီယို / အသံ / ပုံ ဆွဲထည့်ပါ',
+    my: 'ဗီဒီယို / အသံ / ပုံ ဆွဲထည့်ပါ',
+    en: 'Drop Video, Audio, or Images'
   },
-  dropSub: {
-    both: 'MP4, MKV, MOV, WebM, MP3, WAV',
-    my: 'MP4, MKV, MOV, WebM, MP3, WAV',
-    en: 'MP4, MKV, MOV, WebM, MP3, WAV'
+  voiceOverBtn: {
+    both: '🎙 အသံသွင်းမယ် / Record Voice-Over',
+    my: '🎙 အသံသွင်းမယ် (Voice-Over)',
+    en: '🎙 Record Voice-Over'
   },
-  importVideo: { both: '+ ဗီဒီယို / Video', my: '+ ဗီဒီယို', en: '+ Video' },
-  importAudio: { both: '+ အသံ / Audio', my: '+ အသံ', en: '+ Audio' },
   mediaLibrary: { both: 'ထည့်ထားသောဖိုင်များ / Library', my: 'ထည့်ထားသောဖိုင်များ', en: 'Media Library' },
   emptyMedia: {
-    both: 'ဖိုင်မရှိသေးပါ — အပေါ်ကခလုတ်ဖြင့် ဗီဒီယို သို့မဟုတ် သီချင်းထည့်ပါ။',
-    my: 'ဖိုင်မရှိသေးပါ — အပေါ်ကခလုတ်ဖြင့် ဗီဒီယို သို့မဟုတ် သီချင်းထည့်ပါ။',
-    en: 'No media imported yet. Click above or drag files here.'
+    both: 'ဖိုင်မရှိသေးပါ — အပေါ်ကခလုတ်ဖြင့် ဗီဒီယို၊ သီချင်း သို့မဟုတ် Logo ထည့်ပါ။',
+    my: 'ဖိုင်မရှိသေးပါ — အပေါ်ကခလုတ်ဖြင့် ဗီဒီယို၊ သီချင်း သို့မဟုတ် Logo ထည့်ပါ။',
+    en: 'No media yet. Import video, audio, or logo images above.'
   },
-  tplTitle: { both: 'ခေါင်းစဉ်ကြီး / Main Title', my: 'ခေါင်းစဉ်ကြီး', en: 'Main Title' },
+  tplTitle: { both: 'ခေါင်းစဉ်ကြီး / Main Title (Pop)', my: 'ခေါင်းစဉ်ကြီး (Pop)', en: 'Main Title (Pop)' },
   tplSubtitle: { both: 'စာတန်းထိုး / Lower Subtitle', my: 'စာတန်းထိုး', en: 'Lower Subtitle' },
-  tplLower: { both: 'အောက်ဘက် Tag / Lower Third', my: 'အောက်ဘက် Tag', en: 'Lower Third' },
+  tplLower: { both: 'အောက်ဘက် Tag / Lower Third (Slide)', my: 'အောက်ဘက် Tag (Slide)', en: 'Lower Third (Slide)' },
   srtTools: { both: 'SRT စာတန်းထိုးဖိုင် / Subtitles', my: 'SRT စာတန်းထိုးဖိုင်', en: 'SRT Subtitles' },
   importSrt: { both: 'SRT ထည့်မယ်', my: 'SRT ထည့်မယ်', en: 'Import SRT' },
   exportSrt: { both: 'SRT သိမ်းမယ်', my: 'SRT သိမ်းမယ်', en: 'Export SRT' },
+  fxOverlays: { both: 'Overlay / ဝါးကွက် / Green Screen', my: 'Overlay / ဝါးကွက် / Green Screen', en: 'Overlays, Blur & Chroma Key' },
+  fxTransitions: { both: 'ကလစ်အကူးအပြောင်း / Transitions', my: 'ကလစ်အကူးအပြောင်းများ', en: 'Clip Transitions' },
+  transNote: {
+    both: 'V1 ဗီဒီယိုတစ်ခုရွေးပြီး နောက်ကလစ်သို့ ကူးမည့် Transition နှိပ်ပါ။',
+    my: 'V1 ဗီဒီယိုတစ်ခုရွေးပြီး Transition နှိပ်ပါ။',
+    en: 'Select a V1 clip to set its outgoing transition.'
+  },
   filterGalleryNote: {
     both: 'Timeline ပေါ်က ဗီဒီယိုတစ်ခုကို ရွေးပြီး Filter တစ်ခုနှိပ်ပါ။',
     my: 'Timeline ပေါ်က ဗီဒီယိုတစ်ခုကို ရွေးပြီး Filter တစ်ခုနှိပ်ပါ။',
-    en: 'Select a video clip on the timeline, then pick a filter.'
+    en: 'Select a video clip on V1, then pick a filter.'
   },
   previewMonitor: { both: 'အစမ်းကြည့်မျက်နှာပြင် / Program Monitor', my: 'အစမ်းကြည့်မျက်နှာပြင်', en: 'Program Monitor' },
   stageEmpty: {
@@ -42,14 +44,15 @@ window.MYM_I18N = {
     my: 'Timeline ထဲသို့ ဗီဒီယိုထည့်ပြီး စတင်တည်းဖြတ်ပါ',
     en: 'Add a video clip to the timeline to start editing'
   },
-  inspVideo: { both: 'ဗီဒီယို / Video', my: 'ဗီဒီယို', en: 'Video' },
-  inspColor: { both: 'အရောင် / Color', my: 'အရောင်', en: 'Color' },
-  inspText: { both: 'စာသား / Text', my: 'စာသား', en: 'Text' },
-  inspAudio: { both: 'အသံ / Audio', my: 'အသံ', en: 'Audio' },
   selectVideoHint: {
     both: 'Timeline (V1) ပေါ်က ဗီဒီယိုကလစ်တစ်ခုကို ရွေးပါ။',
     my: 'Timeline (V1) ပေါ်က ဗီဒီယိုကလစ်တစ်ခုကို ရွေးပါ။',
     en: 'Select a video clip on track V1.'
+  },
+  selectOvHint: {
+    both: 'Timeline (O1) ပေါ်က Logo / Blur / Green Screen တစ်ခုကို ရွေးပါ။',
+    my: 'Timeline (O1) ပေါ်က Overlay တစ်ခုကို ရွေးပါ။',
+    en: 'Select a Logo, Blur, or Green Screen overlay on O1.'
   },
   selectTextHint: {
     both: 'Timeline (T1) ပေါ်က စာသားတစ်ခုကို ရွေးပါ သို့မဟုတ် အသစ်ထည့်ပါ။',
@@ -65,10 +68,12 @@ window.MYM_I18N = {
   clipName: { both: 'ကလစ်အမည် / Clip', my: 'ကလစ်အမည်', en: 'Clip Name' },
   trimLabel: { both: 'ဖြတ်တောက်ချိန် / Trim (sec)', my: 'ဖြတ်တောက်ချိန် (စက္ကန့်)', en: 'Trim In / Out (sec)' },
   speedLabel: { both: 'အမြန်နှုန်း / Speed', my: 'အမြန်နှုန်း', en: 'Playback Speed' },
+  transOut: { both: 'အကူးအပြောင်း / Transition Out', my: 'အကူးအပြောင်း', en: 'Transition Out' },
   rotateFlip: { both: 'လှည့်ခြင်း / Rotate & Flip', my: 'လှည့်ခြင်း / ပြောင်းပြန်', en: 'Rotate & Flip' },
   cropLabel: { both: 'ဖြတ်ယူခြင်း / Crop (%)', my: 'ဖြတ်ယူခြင်း (%)', en: 'Crop (%)' },
   reset: { both: 'Reset', my: 'မူလအတိုင်း', en: 'Reset' },
   clipVolume: { both: 'ဗီဒီယိုအသံ / Clip Audio', my: 'ဗီဒီယိုအသံ', en: 'Clip Volume' },
+  noiseReduce: { both: 'ဆူညံသံဖယ်ရှားမှု / Noise Reduction', my: 'ဆူညံသံဖယ်ရှားမှု', en: 'Noise Reduction' },
   presetLabel: { both: 'Filter ပုံစံ / Presets', my: 'Filter ပုံစံများ', en: 'Filter Presets' },
   brightness: { both: 'အလင်း / Brightness', my: 'အလင်းအမှောင်', en: 'Brightness' },
   contrast: { both: 'အရောင်တောက်ပမှု / Contrast', my: 'အရောင်တောက်ပမှု', en: 'Contrast' },
@@ -85,25 +90,15 @@ window.MYM_I18N = {
   colorText: { both: 'စာအရောင်', my: 'စာအရောင်', en: 'Text' },
   colorStroke: { both: 'ဘောင်', my: 'ဘောင်', en: 'Stroke' },
   colorBg: { both: 'နောက်ခံ', my: 'နောက်ခံ', en: 'BG' },
-  bgBox: { both: 'နောက်ခံဘောက်စ် / BG Box', my: 'နောက်ခံဘောက်စ်', en: 'BG Box' },
-  boldText: { both: 'စာလုံးထူ / Bold', my: 'စာလုံးထူ', en: 'Bold' },
   positionLabel: {
-    both: 'နေရာ / Position (Canvas မှာလည်း ဆွဲရွှေ့နိုင်)',
-    my: 'နေရာ (Canvas မှာလည်း ဆွဲရွှေ့နိုင်)',
+    both: 'နေရာ / Position (Canvas မှာ ဆွဲရွှေ့နိုင်)',
+    my: 'နေရာ (Canvas မှာ ဆွဲရွှေ့နိုင်)',
     en: 'Position (or drag on preview)'
   },
   fadeLabel: { both: 'Fade In / Out (sec)', my: 'Fade အဝင်/အထွက် (စက္ကန့်)', en: 'Fade In / Out (sec)' },
   audioFile: { both: 'အသံဖိုင် / Audio Clip', my: 'အသံဖိုင်', en: 'Audio Clip' },
   audioTiming: { both: 'နေရာနှင့် ဖြတ်ချိန် / Timing (sec)', my: 'နေရာနှင့် ဖြတ်ချိန်', en: 'Start / In / Out (sec)' },
   audioVolume: { both: 'အသံအတိုးအကျယ် / Volume', my: 'အသံအတိုးအကျယ်', en: 'Volume' },
-  toolSplit: { both: 'ဖြတ်မယ် / Split (S)', my: 'ဖြတ်မယ် (S)', en: 'Split (S)' },
-  toolAddText: { both: 'စာသား / Text (T)', my: 'စာသား (T)', en: 'Text (T)' },
-  toolDup: { both: 'ကူးမယ် / Duplicate', my: 'ကူးမယ်', en: 'Duplicate' },
-  toolDelete: { both: 'ဖျက်မယ် / Delete', my: 'ဖျက်မယ်', en: 'Delete' },
-  zoomLabel: { both: 'Zoom', my: 'ချဲ့/ချုံ့', en: 'Zoom' },
-  trackText: { both: 'စာသား / Text', my: 'စာသား', en: 'Text' },
-  trackVideo: { both: 'ဗီဒီယို / Video', my: 'ဗီဒီယို', en: 'Video' },
-  trackAudio: { both: 'အသံ / Audio', my: 'အသံ', en: 'Audio' },
   exportTitle: { both: 'ဗီဒီယို ထုတ်ယူမယ် / Export Video', my: 'ဗီဒီယို ထုတ်ယူမယ်', en: 'Export Video' },
   exportFormat: { both: 'ဖိုင်အမျိုးအစား / Format', my: 'ဖိုင်အမျိုးအစား', en: 'Format' },
   exportResolution: { both: 'အရည်အသွေး / Resolution', my: 'အရည်အသွေး', en: 'Resolution' },

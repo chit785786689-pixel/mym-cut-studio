@@ -57,16 +57,16 @@ jobs:
           path: release-files
           merge-multiple: true
 
-      - name: Publish to GitHub Release (v1.0.0)
+      - name: Publish to GitHub Release (v1.1.0)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -la release-files/
-          if gh release view v1.0.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload v1.0.0 release-files/* --clobber --repo "${{ github.repository }}"
+          if gh release view v1.1.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v1.1.0 release-files/* --clobber --repo "${{ github.repository }}"
           else
-            gh release create v1.0.0 release-files/* \
+            gh release create v1.1.0 release-files/* \
               --repo "${{ github.repository }}" \
-              --title "MYM Cut Studio v1.0.0 (Windows & Linux)" \
-              --notes "MYM Cut Studio — Bilingual (Myanmar + English) PC Desktop Video Editing Software. Download the Windows Setup (.exe), Portable (.exe), or Linux (.AppImage / .deb) installer below."
+              --title "MYM Cut Studio v1.1.0 (Windows & Linux)" \
+              --notes "MYM Cut Studio v1.1.0 — New features: Transitions (xfade), Logo/Photo Overlay, Blur & Mosaic Privacy Box, Green Screen (Chroma Key), Voice-Over Mic Recorder, Audio Noise Reduction, Text Animations & Myanmar Fonts, Freeze Frame, Reverse Video, Timeline Drag-Reorder & Magnetic Snap, Auto-Save, and Custom App Icon."
           fi

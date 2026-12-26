@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   checkFfmpeg: () => ipcRenderer.invoke('system:check-ffmpeg'),
   openMediaDialog: (kind) => ipcRenderer.invoke('dialog:open-media', kind),
   probeFiles: (filePaths) => ipcRenderer.invoke('media:probe-files', filePaths),
+  saveVoiceOver: (payload) => ipcRenderer.invoke('voiceover:save', payload),
 
   getPathForFile: (file) => {
     if (webUtils && typeof webUtils.getPathForFile === 'function') {

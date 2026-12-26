@@ -1,6 +1,6 @@
 {
   "name": "mym-cut-studio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "MYM Cut Studio - Bilingual (Myanmar + English) PC Desktop Video Editing Software for Windows & Linux",
   "author": "MYM Cut Studio <mymcutstudio@example.com>",
   "homepage": "https://github.com/chit785786689-pixel/mym-cut-studio",
@@ -42,9 +42,11 @@
       "preload.js",
       "src/**/*",
       "renderer/**/*",
+      "build/icon.png",
       "package.json"
     ],
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -59,9 +61,12 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
     },
     "linux": {
+      "icon": "build/icon.png",
       "target": [
         "AppImage",
         "deb"
