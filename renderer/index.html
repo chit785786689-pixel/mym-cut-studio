@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MYM Cut Studio — Video Editing Software</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e5a00d'/%3E%3Cpolygon points='12,9 23,16 12,23' fill='%2312100a'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="studio-shell">
+    <!-- TOP HEADER BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+              <line x1="7" y1="4" x2="7" y2="20"></line>
+              <line x1="17" y1="4" x2="17" y2="20"></line>
+              <polygon points="10.5,9.5 15,12 10.5,14.5" fill="currentColor" stroke="none"></polygon>
+            </svg>
+          </span>
+          <h1 class="brand-title">MYM Cut Studio</h1>
+        </div>
+
+        <div class="topbar-divider"></div>
+
+        <input id="project-name" class="project-name-input" type="text" value="Untitled Project" aria-label="Project Name">
+
+        <div class="topbar-group">
+          <button id="btn-open-project" class="btn-ghost btn-sm" title="Open Project">
+            <span data-i18n="openProject">ဖွင့်မယ် / Open</span>
+          </button>
+          <button id="btn-save-project" class="btn-ghost btn-sm" title="Save Project (Ctrl+S)">
+            <span data-i18n="saveProject">သိမ်းမယ် / Save</span>
+          </button>
+        </div>
+
+        <div class="topbar-divider"></div>
+
+        <div class="topbar-group">
+          <button id="btn-undo" class="btn-icon" title="Undo (Ctrl+Z)" disabled>↶</button>
+          <button id="btn-redo" class="btn-icon" title="Redo (Ctrl+Y)" disabled>↷</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="ffmpeg-badge" class="status-badge" title="Engine Status">FFmpeg Checking...</span>
+
+        <select id="aspect-select" class="select-compact" title="Canvas Aspect Ratio">
+          <option value="16:9">16:9 Landscape</option>
+          <option value="9:16">9:16 Vertical</option>
+          <option value="1:1">1:1 Square</option>
+          <option value="4:3">4:3 Classic</option>
+        </select>
+
+        <select id="lang-select" class="select-compact" title="UI Language">
+          <option value="both">မြန်မာ + EN</option>
+          <option value="my">မြန်မာ</option>
+          <option value="en">English</option>
+        </select>
+
+        <button id="btn-shortcuts" class="btn-icon" title="Keyboard Shortcuts">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+            <line x1="6" y1="9" x2="6.01" y2="9"></line>
+            <line x1="10" y1="9" x2="10.01" y2="9"></line>
+            <line x1="14" y1="9" x2="14.01" y2="9"></line>
+            <line x1="18" y1="9" x2="18.01" y2="9"></line>
+            <line x1="7" y1="15" x2="17" y2="15"></line>
+          </svg>
+        </button>
+
+        <button id="btn-export-open" class="btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span data-i18n="exportBtn">ထုတ်ယူမယ် / Export</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE (3 COLUMNS) -->
+    <main class="workspace">
+      <!-- LEFT PANEL: MEDIA BIN / TEXT / FILTERS -->
+      <aside class="panel panel-left">
+        <div class="panel-tabs" role="tablist">
+          <button class="panel-tab active" data-left-tab="media" data-i18n="tabMedia">မီဒီယာ / Media</button>
+          <button class="panel-tab" data-left-tab="text" data-i18n="tabText">စာသား / Text</button>
+          <button class="panel-tab" data-left-tab="filters" data-i18n="tabFilters">Filter</button>
+        </div>
+
+        <!-- Media Bin Tab -->
+        <section id="left-tab-media" class="panel-body active">
+          <div id="dropzone" class="dropzone">
+            <div class="dropzone-icon">＋</div>
+            <div class="dropzone-title" data-i18n="dropTitle">ဗီဒီယို / အသံဖိုင် ဆွဲထည့်ပါ</div>
+            <div class="dropzone-sub" data-i18n="dropSub">MP4, MKV, MOV, WebM, MP3, WAV</div>
+            <div class="dropzone-actions">
+              <button id="btn-import-video" class="btn-secondary btn-sm" data-i18n="importVideo">+ ဗီဒီယို / Video</button>
+              <button id="btn-import-audio" class="btn-secondary btn-sm" data-i18n="importAudio">+ အသံ / Audio</button>
+            </div>
+            <input id="browser-file-input" type="file" multiple accept="video/*,audio/*" hidden>
+          </div>
+
+          <div class="section-header">
+            <span data-i18n="mediaLibrary">ထည့်ထားသောဖိုင်များ / Library</span>
+            <span id="media-count" class="count-pill">0</span>
+          </div>
+
+          <div id="media-list" class="media-list">
+            <div class="empty-hint" data-i18n="emptyMedia">ဖိုင်မရှိသေးပါ — အပေါ်ကခလုတ်ဖြင့် ဗီဒီယို သို့မဟုတ် သီချင်းထည့်ပါ။</div>
+          </div>
+        </section>
+
+        <!-- Quick Text & Subtitles Tab -->
+        <section id="left-tab-text" class="panel-body">
+          <div class="stack-gap">
+            <button id="btn-add-text-title" class="template-card">
+              <strong data-i18n="tplTitle">ခေါင်းစဉ်ကြီး / Main Title</strong>
+              <span class="template-preview tpl-preview-title">MYM Cut Studio</span>
+            </button>
+            <button id="btn-add-text-sub" class="template-card">
+              <strong data-i18n="tplSubtitle">စာတန်းထိုး / Lower Subtitle</strong>
+              <span class="template-preview tpl-preview-sub">မင်္ဂလာပါ — Subtitle Sample</span>
+            </button>
+            <button id="btn-add-text-lower" class="template-card">
+              <strong data-i18n="tplLower">အောက်ဘက် Tag / Lower Third</strong>
+              <span class="template-preview tpl-preview-tag">နည်းပညာ / Tech Review</span>
+            </button>
+            <div class="divider-line"></div>
+            <div class="section-header"><span data-i18n="srtTools">SRT စာတန်းထိုးဖိုင် / Subtitles</span></div>
+            <div class="btn-row">
+              <button id="btn-import-srt" class="btn-secondary btn-sm" data-i18n="importSrt">SRT ထည့်မယ်</button>
+              <button id="btn-export-srt" class="btn-secondary btn-sm" data-i18n="exportSrt">SRT သိမ်းမယ်</button>
+              <input id="browser-srt-input" type="file" accept=".srt,text/plain" hidden>
+            </div>
+          </div>
+        </section>
+
+        <!-- Filter Presets Gallery Tab -->
+        <section id="left-tab-filters" class="panel-body">
+          <p class="helper-note" data-i18n="filterGalleryNote">Timeline ပေါ်က ဗီဒီယိုတစ်ခုကို ရွေးပြီး Filter တစ်ခုနှိပ်ပါ။</p>
+          <div id="left-filter-grid" class="preset-grid"></div>
+        </section>
+      </aside>
+
+      <!-- CENTER PANEL: PREVIEW MONITOR & TRANSPORT -->
+      <section class="panel panel-center">
+        <div class="monitor-header">
+          <span class="monitor-label" data-i18n="previewMonitor">အစမ်းကြည့်မျက်နှာပြင် / Program Monitor</span>
+          <div class="monitor-meta">
+            <button id="btn-safe-grid" class="btn-ghost btn-xs" title="Toggle Safe Guides">⊞ Guides</button>
+            <span id="monitor-res-label" class="mono-dim">1280 × 720</span>
+          </div>
+        </div>
+
+        <div id="monitor-stage" class="monitor-stage">
+          <div id="canvas-wrapper" class="canvas-wrapper">
+            <canvas id="preview-canvas" width="1280" height="720"></canvas>
+            <div id="safe-guides" class="safe-guides" hidden></div>
+            <div id="empty-stage-overlay" class="empty-stage-overlay">
+              <div class="empty-stage-icon">▶</div>
+              <div data-i18n="stageEmpty">Timeline ထဲသို့ ဗီဒီယိုထည့်ပြီး စတင်တည်းဖြတ်ပါ</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="transport-bar">
+          <div class="transport-time">
+            <span id="timecode-current" class="timecode">00:00.00</span>
+            <span class="timecode-sep">/</span>
+            <span id="timecode-total" class="timecode muted">00:00.00</span>
+          </div>
+
+          <div class="transport-controls">
+            <button id="btn-jump-start" class="btn-icon" title="Jump to Start (Home)">⏮</button>
+            <button id="btn-prev-frame" class="btn-icon" title="Previous Frame (←)">◂</button>
+            <button id="btn-play-pause" class="btn-play" title="Play / Pause (Space)">▶</button>
+            <button id="btn-next-frame" class="btn-icon" title="Next Frame (→)">▸</button>
+            <button id="btn-jump-end" class="btn-icon" title="Jump to End (End)">⏭</button>
+          </div>
+
+          <div class="transport-right">
+            <label class="volume-mini" title="Master Preview Volume">
+              <span>🔊</span>
+              <input id="master-volume" type="range" min="0" max="100" value="100">
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: CONTEXTUAL INSPECTOR -->
+      <aside class="panel panel-right">
+        <div class="panel-tabs" role="tablist">
+          <button class="panel-tab active" data-inspector-tab="video" data-i18n="inspVideo">ဗီဒီယို / Video</button>
+          <button class="panel-tab" data-inspector-tab="color" data-i18n="inspColor">အရောင် / Color</button>
+          <button class="panel-tab" data-inspector-tab="text" data-i18n="inspText">စာသား / Text</button>
+          <button class="panel-tab" data-inspector-tab="audio" data-i18n="inspAudio">အသံ / Audio</button>
+        </div>
+
+        <!-- Video Transform / Speed / Crop / Trim -->
+        <section id="inspector-tab-video" class="panel-body active">
+          <div id="insp-video-empty" class="empty-hint" data-i18n="selectVideoHint">Timeline (V1) ပေါ်က ဗီဒီယိုကလစ်တစ်ခုကို ရွေးပါ။</div>
+          <div id="insp-video-controls" class="inspector-form" hidden>
+            <div class="field-group">
+              <div class="field-label-row">
+                <label data-i18n="clipName">ကလစ်အမည် / Clip</label>
+                <span id="insp-clip-dur" class="mono-dim">0.0s</span>
+              </div>
+              <div id="insp-clip-name" class="clip-readonly-name">—</div>
+            </div>
+
+            <!-- Trim -->
+            <div class="field-group">
+              <div class="field-label-row"><label data-i18n="trimLabel">ဖြတ်တောက်ချိန် / Trim (sec)</label></div>
+              <div class="grid-2">
+                <label class="mini-input">
+                  <span>In</span>
+                  <input id="inp-trim-in" type="number" step="0.1" min="0">
+                </label>
+                <label class="mini-input">
+                  <span>Out</span>
+                  <input id="inp-trim-out" type="number" step="0.1" min="0.1">
+                </label>
+              </div>
+            </div>
+
+            <!-- Speed -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label data-i18n="speedLabel">အမြန်နှုန်း / Speed</label>
+                <span id="val-speed" class="mono-accent">1.00x</span>
+              </div>
+              <input id="inp-speed" type="range" min="0.25" max="4" step="0.05" value="1">
+              <div class="chip-row" id="speed-presets">
+                <button class="chip" data-speed="0.5">0.5x</button>
+                <button class="chip" data-speed="0.75">0.75x</button>
+                <button class="chip" data-speed="1">1x</button>
+                <button class="chip" data-speed="1.5">1.5x</button>
+                <button class="chip" data-speed="2">2x</button>
+                <button class="chip" data-speed="4">4x</button>
+              </div>
+            </div>
+
+            <!-- Rotate & Flip -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label data-i18n="rotateFlip">လှည့်ခြင်း / Rotate &amp; Flip</label>
+                <span id="val-rotation" class="mono-dim">0°</span>
+              </div>
+              <div class="btn-row-4">
+                <button id="btn-rot-ccw" class="btn-secondary btn-xs" title="Rotate -90°">↺ -90°</button>
+                <button id="btn-rot-cw" class="btn-secondary btn-xs" title="Rotate +90°">↻ +90°</button>
+                <button id="btn-flip-h" class="btn-secondary btn-xs" title="Flip Horizontal">⇄ Flip H</button>
+                <button id="btn-flip-v" class="btn-secondary btn-xs" title="Flip Vertical">⇅ Flip V</button>
+              </div>
+            </div>
+
+            <!-- Crop -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label data-i18n="cropLabel">ဖြတ်ယူခြင်း / Crop (%)</label>
+                <button id="btn-reset-crop" class="btn-link" data-i18n="reset">Reset</button>
+              </div>
+              <div class="slider-row"><span>Top</span><input id="inp-crop-top" type="range" min="0" max="40" value="0"><span id="val-crop-top" class="mono-xs">0%</span></div>
+              <div class="slider-row"><span>Bottom</span><input id="inp-crop-bottom" type="range" min="0" max="40" value="0"><span id="val-crop-bottom" class="mono-xs">0%</span></div>
+              <div class="slider-row"><span>Left</span><input id="inp-crop-left" type="range" min="0" max="40" value="0"><span id="val-crop-left" class="mono-xs">0%</span></div>
+              <div class="slider-row"><span>Right</span><input id="inp-crop-right" type="range" min="0" max="40" value="0"><span id="val-crop-right" class="mono-xs">0%</span></div>
+            </div>
+
+            <!-- Clip Audio Volume -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label data-i18n="clipVolume">ဗီဒီယိုအသံ / Clip Audio</label>
+                <span id="val-clip-vol" class="mono-accent">100%</span>
+              </div>
+              <div class="slider-with-btn">
+                <input id="inp-clip-vol" type="range" min="0" max="200" value="100">
+                <button id="btn-clip-mute" class="btn-secondary btn-xs">🔊</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Color & Filters -->
+        <section id="inspector-tab-color" class="panel-body">
+          <div id="insp-color-empty" class="empty-hint" data-i18n="selectVideoHint">Timeline (V1) ပေါ်က ဗီဒီယိုကလစ်တစ်ခုကို ရွေးပါ။</div>
+          <div id="insp-color-controls" class="inspector-form" hidden>
+            <div class="field-group">
+              <div class="field-label-row">
+                <label data-i18n="presetLabel">Filter ပုံစံ / Presets</label>
+                <button id="btn-reset-color" class="btn-link" data-i18n="reset">Reset</button>
+              </div>
+              <div id="insp-filter-grid" class="preset-grid compact"></div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row"><label data-i18n="brightness">အလင်း / Brightness</label><span id="val-brightness" class="mono-xs">0</span></div>
+              <input id="inp-brightness" type="range" min="-100" max="100" value="0">
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row"><label data-i18n="contrast">အရောင်တောက်ပမှု / Contrast</label><span id="val-contrast" class="mono-xs">0</span></div>
+              <input id="inp-contrast" type="range" min="-100" max="100" value="0">
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row"><label data-i18n="saturation">အရောင်စိုပြေမှု / Saturation</label><span id="val-saturation" class="mono-xs">100%</span></div>
+              <input id="inp-saturation" type="range" min="0" max="200" value="100">
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row"><label data-i18n="gamma">Gamma</label><span id="val-gamma" class="mono-xs">1.00</span></div>
+              <input id="inp-gamma" type="range" min="0.5" max="2.0" step="0.05" value="1.0">
+            </div>
+
+            <button id="btn-apply-color-all" class="btn-secondary btn-full" data-i18n="applyColorAll">ဗီဒီယိုအားလုံးသို့ သုံးမယ် / Apply to All Clips</button>
+          </div>
+        </section>
+
+        <!-- Text & Subtitle Inspector -->
+        <section id="inspector-tab-text" class="panel-body">
+          <div id="insp-text-empty" class="empty-hint">
+            <p data-i18n="selectTextHint">Timeline (T1) ပေါ်က စာသားတစ်ခုကို ရွေးပါ သို့မဟုတ် အသစ်ထည့်ပါ။</p>
+            <button id="btn-quick-add-text" class="btn-secondary btn-sm" style="margin-top:10px" data-i18n="addTextNow">+ စာသားအသစ်ထည့်မယ်</button>
+          </div>
+          <div id="insp-text-controls" class="inspector-form" hidden>
+            <div class="field-group">
+              <label data-i18n="textContent">စာသား / Text (မြန်မာ / EN)</label>
+              <textarea id="inp-text-content" rows="3" placeholder="စာသားရိုက်ထည့်ပါ..."></textarea>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row"><label data-i18n="timingSec">ပြမည့်အချိန် / Timing (sec)</label></div>
+              <div class="grid-2">
+                <label class="mini-input"><span>Start</span><input id="inp-text-start" type="number" step="0.1" min="0"></label>
+                <label class="mini-input"><span>End</span><input id="inp-text-end" type="number" step="0.1" min="0.2"></label>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row"><label data-i18n="fontSize">စာလုံးအရွယ် / Font Size</label><span id="val-text-size" class="mono-xs">44px</span></div>
+              <input id="inp-text-size" type="range" min="18" max="120" value="44">
+            </div>
+
+            <div class="field-group">
+              <div class="grid-3">
+                <label class="color-field"><span data-i18n="colorText">စာအရောင်</span><input id="inp-text-color" type="color" value="#ffffff"></label>
+                <label class="color-field"><span data-i18n="colorStroke">ဘောင်</span><input id="inp-text-stroke" type="color" value="#000000"></label>
+                <label class="color-field"><span data-i18n="colorBg">နောက်ခံ</span><input id="inp-text-bg" type="color" value="#000000"></label>
+              </div>
+              <div class="toggle-row">
+                <label class="checkbox-label"><input id="inp-text-bg-on" type="checkbox" checked> <span data-i18n="bgBox">နောက်ခံဘောက်စ် / BG Box</span></label>
+                <label class="checkbox-label"><input id="inp-text-bold" type="checkbox" checked> <span data-i18n="boldText">စာလုံးထူ / Bold</span></label>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row"><label data-i18n="positionLabel">နေရာ / Position (Canvas မှာလည်း ဆွဲရွှေ့နိုင်)</label></div>
+              <div class="chip-row" id="text-pos-presets">
+                <button class="chip" data-pos="top">Top</button>
+                <button class="chip" data-pos="center">Center</button>
+                <button class="chip" data-pos="bottom">Bottom</button>
+              </div>
+              <div class="slider-row"><span>X</span><input id="inp-text-x" type="range" min="5" max="95" value="50"><span id="val-text-x" class="mono-xs">50%</span></div>
+              <div class="slider-row"><span>Y</span><input id="inp-text-y" type="range" min="8" max="92" value="84"><span id="val-text-y" class="mono-xs">84%</span></div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row"><label data-i18n="fadeLabel">Fade In / Out (sec)</label></div>
+              <div class="grid-2">
+                <label class="mini-input"><span>Fade In</span><input id="inp-text-fade-in" type="number" step="0.1" min="0" max="5" value="0.2"></label>
+                <label class="mini-input"><span>Fade Out</span><input id="inp-text-fade-out" type="number" step="0.1" min="0" max="5" value="0.2"></label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Audio Track Inspector -->
+        <section id="inspector-tab-audio" class="panel-body">
+          <div id="insp-audio-empty" class="empty-hint" data-i18n="selectAudioHint">Timeline (A1) ပေါ်က အသံ/သီချင်းကလစ်တစ်ခုကို ရွေးပါ။</div>
+          <div id="insp-audio-controls" class="inspector-form" hidden>
+            <div class="field-group">
+              <label data-i18n="audioFile">အသံဖိုင် / Audio Clip</label>
+              <div id="insp-audio-name" class="clip-readonly-name">—</div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row"><label data-i18n="audioTiming">နေရာနှင့် ဖြတ်ချိန် / Timing (sec)</label></div>
+              <div class="grid-3">
+                <label class="mini-input"><span>Start</span><input id="inp-audio-start" type="number" step="0.1" min="0"></label>
+                <label class="mini-input"><span>In</span><input id="inp-audio-in" type="number" step="0.1" min="0"></label>
+                <label class="mini-input"><span>Out</span><input id="inp-audio-out" type="number" step="0.1" min="0.1"></label>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label data-i18n="audioVolume">အသံအတိုးအကျယ် / Volume</label>
+                <span id="val-audio-vol" class="mono-accent">80%</span>
+              </div>
+              <div class="slider-with-btn">
+                <input id="inp-audio-vol" type="range" min="0" max="200" value="80">
+                <button id="btn-audio-mute" class="btn-secondary btn-xs">🔊</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row"><label data-i18n="fadeLabel">Fade In / Out (sec)</label></div>
+              <div class="grid-2">
+                <label class="mini-input"><span>Fade In</span><input id="inp-audio-fade-in" type="number" step="0.2" min="0" max="10" value="0.5"></label>
+                <label class="mini-input"><span>Fade Out</span><input id="inp-audio-fade-out" type="number" step="0.2" min="0" max="10" value="0.8"></label>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- BOTTOM MULTI-TRACK TIMELINE -->
+    <section class="timeline-dock">
+      <div class="timeline-toolbar">
+        <div class="tl-tools-left">
+          <button id="btn-tl-split" class="btn-tool" title="Split Video Clip at Playhead (S)">
+            ✂ <span data-i18n="toolSplit">ဖြတ်မယ် / Split (S)</span>
+          </button>
+          <button id="btn-tl-add-text" class="btn-tool" title="Add Text at Playhead (T)">
+            T+ <span data-i18n="toolAddText">စာသား / Text (T)</span>
+          </button>
+          <button id="btn-tl-dup" class="btn-tool" title="Duplicate Selected (Ctrl+D)">
+            ⧉ <span data-i18n="toolDup">ကူးမယ် / Duplicate</span>
+          </button>
+          <button id="btn-tl-move-left" class="btn-tool" title="Move Clip Left">◀</button>
+          <button id="btn-tl-move-right" class="btn-tool" title="Move Clip Right">▶</button>
+          <button id="btn-tl-delete" class="btn-tool danger" title="Delete Selected (Del)">
+            🗑 <span data-i18n="toolDelete">ဖျက်မယ် / Delete</span>
+          </button>
+        </div>
+
+        <div class="tl-tools-right">
+          <span class="mono-xs" data-i18n="zoomLabel">Zoom</span>
+          <button id="btn-zoom-out" class="btn-icon-xs">−</button>
+          <input id="timeline-zoom" type="range" min="15" max="180" value="60">
+          <button id="btn-zoom-in" class="btn-icon-xs">+</button>
+          <button id="btn-zoom-fit" class="btn-ghost btn-xs">Fit</button>
+        </div>
+      </div>
+
+      <div class="timeline-body">
+        <div class="track-headers">
+          <div class="ruler-corner">TIME</div>
+          <div class="track-header track-text-hdr">
+            <span class="track-badge text">T1</span>
+            <span data-i18n="trackText">စာသား / Text</span>
+          </div>
+          <div class="track-header track-video-hdr">
+            <span class="track-badge video">V1</span>
+            <span data-i18n="trackVideo">ဗီဒီယို / Video</span>
+          </div>
+          <div class="track-header track-audio-hdr">
+            <span class="track-badge audio">A1</span>
+            <span data-i18n="trackAudio">အသံ / Audio</span>
+          </div>
+        </div>
+
+        <div id="timeline-scroll" class="timeline-scroll">
+          <div id="timeline-canvas" class="timeline-canvas">
+            <canvas id="ruler-canvas" class="ruler-canvas" height="28"></canvas>
+            <div id="track-text" class="track-lane track-text" data-track="text"></div>
+            <div id="track-video" class="track-lane track-video" data-track="video"></div>
+            <div id="track-audio" class="track-lane track-audio" data-track="audio"></div>
+            <div id="playhead" class="playhead">
+              <div class="playhead-cap"></div>
+              <div class="playhead-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- EXPORT MODAL -->
+  <div id="export-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 data-i18n="exportTitle">ဗီဒီယို ထုတ်ယူမယ် / Export Video</h2>
+        <button id="btn-export-close" class="btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <label class="modal-field">
+            <span data-i18n="exportFormat">ဖိုင်အမျိုးအစား / Format</span>
+            <select id="exp-format">
+              <option value="mp4">MP4 (H.264 + AAC — Recommended)</option>
+              <option value="mkv">MKV (H.264 + AAC)</option>
+              <option value="webm">WebM (VP9 + Opus)</option>
+              <option value="gif">GIF (Animated)</option>
+            </select>
+          </label>
+          <label class="modal-field">
+            <span data-i18n="exportResolution">အရည်အသွေး / Resolution</span>
+            <select id="exp-res">
+              <option value="1920x1080">1080p Full HD (1920×1080)</option>
+              <option value="1280x720" selected>720p HD (1280×720)</option>
+              <option value="854x480">480p SD (854×480)</option>
+              <option value="1080x1920">Vertical HD 9:16 (1080×1920)</option>
+              <option value="1080x1080">Square 1:1 (1080×1080)</option>
+            </select>
+          </label>
+          <label class="modal-field">
+            <span data-i18n="exportFps">Frame Rate (FPS)</span>
+            <select id="exp-fps">
+              <option value="24">24 fps (Cinema)</option>
+              <option value="30" selected>30 fps (Standard)</option>
+              <option value="60">60 fps (Smooth)</option>
+            </select>
+          </label>
+          <label class="modal-field">
+            <span data-i18n="exportQuality">Quality (CRF)</span>
+            <select id="exp-quality">
+              <option value="18">High (အရည်အသွေးမြင့်)</option>
+              <option value="23" selected>Standard (ပုံမှန်)</option>
+              <option value="28">Compact (ဖိုင်ဆိုဒ်သေး)</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="export-summary" class="export-summary"></div>
+
+        <div id="export-progress-box" class="export-progress-box" hidden>
+          <div class="progress-header">
+            <span id="export-status-text">Rendering...</span>
+            <span id="export-pct-text" class="mono-accent">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="export-progress-bar" class="progress-fill" style="width:0%"></div>
+          </div>
+          <div id="export-speed-text" class="mono-xs muted"></div>
+        </div>
+
+        <div id="export-done-box" class="export-done-box" hidden>
+          <span id="export-done-msg">Export Complete!</span>
+          <button id="btn-reveal-export" class="btn-secondary btn-sm" data-i18n="openFolder">ဖိုင်ဖွင့်ကြည့်မယ် / Open Folder</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-export-cancel" class="btn-secondary" data-i18n="cancel">ပယ်ဖျက်မယ် / Cancel</button>
+        <button id="btn-export-start" class="btn-primary" data-i18n="startExport">စတင်ထုတ်ယူမယ် / Start Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHORTCUTS MODAL -->
+  <div id="shortcuts-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 data-i18n="shortcutsTitle">Keyboard Shortcuts / ဖြတ်လမ်းခလုတ်များ</h2>
+        <button id="btn-shortcuts-close" class="btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-list">
+          <div class="shortcut-row"><kbd>Space</kbd><span data-i18n="scPlay">ဖွင့် / ရပ် (Play / Pause)</span></div>
+          <div class="shortcut-row"><kbd>S</kbd><span data-i18n="scSplit">Playhead နေရာမှာ ဗီဒီယိုဖြတ်မယ် (Split)</span></div>
+          <div class="shortcut-row"><kbd>T</kbd><span data-i18n="scText">Playhead နေရာမှာ စာသားထည့်မယ် (Add Text)</span></div>
+          <div class="shortcut-row"><kbd>← / →</kbd><span data-i18n="scStep">1 Frame ရှေ့/နောက် ရွှေ့မယ်</span></div>
+          <div class="shortcut-row"><kbd>Delete</kbd><span data-i18n="scDelete">ရွေးထားတာကို ဖျက်မယ်</span></div>
+          <div class="shortcut-row"><kbd>Ctrl + Z / Y</kbd><span data-i18n="scUndo">Undo / Redo</span></div>
+          <div class="shortcut-row"><kbd>Ctrl + D</kbd><span data-i18n="scDup">ကလစ်ကူးမယ် (Duplicate)</span></div>
+          <div class="shortcut-row"><kbd>Ctrl + S</kbd><span data-i18n="scSave">ပရောဂျက်သိမ်းမယ် (Save)</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

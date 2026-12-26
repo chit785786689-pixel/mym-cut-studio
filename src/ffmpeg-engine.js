@@ -1,0 +1,627 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { spawn } = require('child_process');
+
+/**
+ * Resolve bundled ffmpeg-static / ffprobe-static binaries (handling Electron ASAR unpack)
+ * with graceful fallback to system PATH binaries.
+ */
+function resolveBinary(pkgName, fallbackName) {
+  try {
+    const mod = require(pkgName);
+    let binPath = typeof mod === 'string' ? mod : mod && mod.path;
+    if (binPath) {
+      if (binPath.includes('app.asar')) {
+        binPath = binPath.replace('app.asar', 'app.asar.unpacked');
+      }
+      if (fs.existsSync(binPath)) {
+        return binPath;
+      }
+    }
+  } catch (_) {
+    // Package not installed or unavailable; fall back to PATH
+  }
+  return fallbackName;
+}
+
+function getBinaryPaths() {
+  return {
+    ffmpeg: resolveBinary('ffmpeg-static', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'),
+    ffprobe: resolveBinary('ffprobe-static', process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe')
+  };
+}
+
+/**
+ * Check if ffmpeg and ffprobe are callable on this system.
+ */
+async function checkFfmpegAvailable() {
+  const bins = getBinaryPaths();
+  return new Promise((resolve) => {
+    const proc = spawn(bins.ffmpeg, ['-version'], { windowsHide: true });
+    let out = '';
+    proc.stdout.on('data', (d) => { out += d.toString(); });
+    proc.on('error', (err) => resolve({ available: false, error: err.message, bins }));
+    proc.on('close', (code) => {
+      const firstLine = out.split(/\r?\n/)[0] || '';
+      resolve({ available: code === 0, version: firstLine, bins });
+    });
+  });
+}
+
+/**
+ * Run ffprobe on a media file and extract normalized metadata.
+ */
+function probeMedia(filePath) {
+  const { ffprobe } = getBinaryPaths();
+  return new Promise((resolve, reject) => {
+    const args = [
+      '-v', 'quiet',
+      '-print_format', 'json',
+      '-show_format',
+      '-show_streams',
+      filePath
+    ];
+    const proc = spawn(ffprobe, args, { windowsHide: true });
+    let stdout = '';
+    let stderr = '';
+    proc.stdout.on('data', (d) => { stdout += d.toString(); });
+    proc.stderr.on('data', (d) => { stderr += d.toString(); });
+    proc.on('error', (err) => reject(new Error(`ffprobe error: ${err.message}`)));
+    proc.on('close', (code) => {
+      if (code !== 0) {
+        return reject(new Error(`ffprobe exited with code ${code}: ${stderr}`));
+      }
+      try {
+        const data = JSON.parse(stdout);
+        const streams = data.streams || [];
+        const format = data.format || {};
+        const vStream = streams.find((s) => s.codec_type === 'video' && s.disposition?.attached_pic !== 1);
+        const aStream = streams.find((s) => s.codec_type === 'audio');
+
+        let fps = 30;
+        if (vStream && vStream.r_frame_rate) {
+          const [num, den] = vStream.r_frame_rate.split('/').map(Number);
+          if (num > 0 && den > 0) fps = Math.round((num / den) * 100) / 100;
+        }
+
+        const duration = parseFloat(format.duration || vStream?.duration || aStream?.duration || 0) || 0;
+        resolve({
+          filePath,
+          fileName: path.basename(filePath),
+          duration,
+          size: parseInt(format.size || 0, 10) || 0,
+          formatName: format.format_name || '',
+          hasVideo: Boolean(vStream),
+          width: vStream ? (vStream.width || 0) : 0,
+          height: vStream ? (vStream.height || 0) : 0,
+          fps,
+          videoCodec: vStream ? vStream.codec_name : null,
+          hasAudio: Boolean(aStream),
+          sampleRate: aStream ? parseInt(aStream.sample_rate || 48000, 10) : 0,
+          channels: aStream ? (aStream.channels || 2) : 0,
+          audioCodec: aStream ? aStream.codec_name : null
+        });
+      } catch (parseErr) {
+        reject(new Error(`Failed to parse ffprobe output: ${parseErr.message}`));
+      }
+    });
+  });
+}
+
+/**
+ * Extract a small PNG thumbnail as a data URL for a video file.
+ */
+function extractThumbnail(filePath, seekSec = 0.5) {
+  const { ffmpeg } = getBinaryPaths();
+  return new Promise((resolve) => {
+    const args = [
+      '-ss', String(Math.max(0, seekSec)),
+      '-i', filePath,
+      '-vframes', '1',
+      '-vf', 'scale=240:-2',
+      '-f', 'image2pipe',
+      '-vcodec', 'png',
+      'pipe:1'
+    ];
+    const proc = spawn(ffmpeg, args, { windowsHide: true });
+    const chunks = [];
+    proc.stdout.on('data', (c) => chunks.push(c));
+    proc.on('error', () => resolve(null));
+    proc.on('close', (code) => {
+      if (code === 0 && chunks.length > 0) {
+        const buf = Buffer.concat(chunks);
+        resolve(`data:image/png;base64,${buf.toString('base64')}`);
+      } else {
+        resolve(null);
+      }
+    });
+  });
+}
+
+/**
+ * Extract lightweight normalized audio waveform peaks (0..1) for timeline rendering.
+ */
+function extractWaveformPeaks(filePath, barCount = 80) {
+  const { ffmpeg } = getBinaryPaths();
+  return new Promise((resolve) => {
+    const args = [
+      '-i', filePath,
+      '-vn',
+      '-ac', '1',
+      '-ar', '800',
+      '-f', 's16le',
+      'pipe:1'
+    ];
+    const proc = spawn(ffmpeg, args, { windowsHide: true });
+    const chunks = [];
+    proc.stdout.on('data', (c) => chunks.push(c));
+    proc.on('error', () => resolve([]));
+    proc.on('close', (code) => {
+      if (code !== 0 || chunks.length === 0) return resolve([]);
+      const buf = Buffer.concat(chunks);
+      const totalSamples = Math.floor(buf.length / 2);
+      if (totalSamples === 0) return resolve([]);
+      const step = Math.max(1, Math.floor(totalSamples / barCount));
+      const peaks = [];
+      let globalMax = 1;
+      for (let i = 0; i < barCount; i++) {
+        const start = i * step;
+        const end = Math.min(totalSamples, start + step);
+        let maxVal = 0;
+        for (let s = start; s < end; s++) {
+          const val = Math.abs(buf.readInt16LE(s * 2));
+          if (val > maxVal) maxVal = val;
+        }
+        if (maxVal > globalMax) globalMax = maxVal;
+        peaks.push(maxVal);
+      }
+      resolve(peaks.map((p) => Math.round((p / globalMax) * 100) / 100));
+    });
+  });
+}
+
+/**
+ * Build chained atempo filters so any speed in [0.25, 4.0] works across all FFmpeg versions.
+ */
+function buildAtempoChain(speed) {
+  const clamped = Math.max(0.25, Math.min(4.0, Number(speed) || 1.0));
+  if (Math.abs(clamped - 1.0) < 0.001) return null;
+  const filters = [];
+  let rem = clamped;
+  while (rem > 2.0) {
+    filters.push('atempo=2.0');
+    rem /= 2.0;
+  }
+  while (rem < 0.5) {
+    filters.push('atempo=0.5');
+    rem /= 0.5;
+  }
+  if (Math.abs(rem - 1.0) >= 0.001) {
+    filters.push(`atempo=${Number(rem.toFixed(4))}`);
+  }
+  return filters.join(',');
+}
+
+/**
+ * Filter preset definitions matching the renderer's live CSS/Canvas preview.
+ */
+const FILTER_PRESET_CHAINS = {
+  none: [],
+  cinematic: [
+    'eq=contrast=1.14:saturation=0.86:brightness=-0.03',
+    'colorbalance=rs=-0.04:gs=-0.01:bs=0.05:rh=0.05:gh=0.01:bh=-0.04'
+  ],
+  warm: [
+    'colorbalance=rs=0.06:gs=0.02:bs=-0.06:rm=0.05:bm=-0.05',
+    'eq=saturation=1.12'
+  ],
+  cool: [
+    'colorbalance=rs=-0.06:gs=0.01:bs=0.08:rm=-0.04:bm=0.06',
+    'eq=saturation=1.05'
+  ],
+  vintage: [
+    'colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131',
+    'eq=contrast=0.95:brightness=0.02'
+  ],
+  bw: [
+    'hue=s=0',
+    'eq=contrast=1.18'
+  ],
+  vivid: [
+    'eq=saturation=1.40:contrast=1.12'
+  ],
+  fade: [
+    'eq=contrast=0.85:brightness=0.06:saturation=0.85'
+  ]
+};
+
+/**
+ * Parse FFmpeg stderr time=HH:MM:SS.xx into seconds.
+ */
+function parseTimecodeToSeconds(line) {
+  const m = line.match(/time=(\d{2}):(\d{2}):(\d{2}\.\d+)/);
+  if (!m) return null;
+  return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseFloat(m[3]);
+}
+
+/**
+ * Build full FFmpeg command arguments from a MYM Cut Studio export specification.
+ *
+ * @param {object} spec
+ * @param {Array}  spec.videoClips    Ordered video clips [{ filePath, inPoint, outPoint, speed, rotation, flipH, flipV, crop, filter, volume, mute, hasAudio }]
+ * @param {Array}  spec.audioClips    Optional BGM/audio clips [{ filePath, startTime, inPoint, outPoint, volume, mute, fadeIn, fadeOut }]
+ * @param {Array}  spec.overlays      Optional pre-rendered transparent PNG text/subtitle overlays [{ pngPath, start, end, fadeIn, fadeOut }]
+ * @param {object} spec.output        { filePath, width, height, fps, format, crf }
+ */
+function buildExportArgs(spec) {
+  const videoClips = spec.videoClips || [];
+  if (videoClips.length === 0) {
+    throw new Error('Export requires at least one video clip on the timeline.');
+  }
+
+  const audioClips = (spec.audioClips || []).filter(
+    (a) => a && a.filePath && !a.mute && (a.volume ?? 1) > 0 && (a.outPoint - a.inPoint) > 0.05
+  );
+  const overlays = (spec.overlays || []).filter(
+    (o) => o && o.pngPath && o.end > o.start
+  );
+
+  const outW = Math.max(16, Math.round((spec.output?.width || 1280) / 2) * 2);
+  const outH = Math.max(16, Math.round((spec.output?.height || 720) / 2) * 2);
+  const fps = Number(spec.output?.fps || 30);
+  const format = (spec.output?.format || 'mp4').toLowerCase();
+  const crf = Number(spec.output?.crf ?? 23);
+
+  const inputArgs = [];
+  const filterParts = [];
+  let inputIndex = 0;
+
+  let totalDuration = 0;
+  const clipVideoLabels = [];
+  const clipAudioLabels = [];
+
+  // 1. Video track clips
+  videoClips.forEach((clip, idx) => {
+    const inPt = Math.max(0, Number(clip.inPoint || 0));
+    const rawDur = Math.max(0.05, Number(clip.outPoint || clip.duration || 1) - inPt);
+    const speed = Math.max(0.25, Math.min(4.0, Number(clip.speed || 1)));
+    const outDur = rawDur / speed;
+    totalDuration += outDur;
+
+    const vi = inputIndex++;
+    inputArgs.push('-ss', inPt.toFixed(4), '-t', rawDur.toFixed(4), '-i', clip.filePath);
+
+    // Video filter chain for this clip
+    const vf = [];
+    vf.push(`setpts=(PTS-STARTPTS)/${speed.toFixed(4)}`);
+
+    // Crop (percentage 0..45 per side)
+    const crop = clip.crop || {};
+    const cL = Math.max(0, Math.min(0.45, (Number(crop.left || 0)) / 100));
+    const cR = Math.max(0, Math.min(0.45, (Number(crop.right || 0)) / 100));
+    const cT = Math.max(0, Math.min(0.45, (Number(crop.top || 0)) / 100));
+    const cB = Math.max(0, Math.min(0.45, (Number(crop.bottom || 0)) / 100));
+    if (cL > 0 || cR > 0 || cT > 0 || cB > 0) {
+      const wFactor = Math.max(0.1, 1 - cL - cR).toFixed(4);
+      const hFactor = Math.max(0.1, 1 - cT - cB).toFixed(4);
+      vf.push(`crop=trunc(iw*${wFactor}/2)*2:trunc(ih*${hFactor}/2)*2:trunc(iw*${cL.toFixed(4)}):trunc(ih*${cT.toFixed(4)})`);
+    }
+
+    // Rotation & Flip
+    const rot = ((Number(clip.rotation || 0) % 360) + 360) % 360;
+    if (rot === 90) vf.push('transpose=1');
+    else if (rot === 180) vf.push('hflip,vflip');
+    else if (rot === 270) vf.push('transpose=2');
+    if (clip.flipH) vf.push('hflip');
+    if (clip.flipV) vf.push('vflip');
+
+    // Preset filter
+    const f = clip.filter || {};
+    const presetName = f.preset || 'none';
+    const presetFilters = FILTER_PRESET_CHAINS[presetName] || [];
+    presetFilters.forEach((pf) => vf.push(pf));
+
+    // Manual color adjustments (brightness: -100..100, contrast: -100..100, saturation: 0..200, gamma: 0.5..2.0)
+    const bVal = Number(f.brightness || 0);
+    const cVal = Number(f.contrast || 0);
+    const sVal = f.saturation !== undefined ? Number(f.saturation) : 100;
+    const gVal = f.gamma !== undefined ? Number(f.gamma) : 1;
+    if (bVal !== 0 || cVal !== 0 || sVal !== 100 || Math.abs(gVal - 1) > 0.01) {
+      const ffB = (bVal / 200).toFixed(3); // -0.5..0.5
+      const ffC = Math.max(0.2, 1 + cVal / 100).toFixed(3); // 0.2..2.0
+      const ffS = Math.max(0, sVal / 100).toFixed(3); // 0..2.0
+      const ffG = Math.max(0.2, Math.min(3.0, gVal)).toFixed(3);
+      vf.push(`eq=brightness=${ffB}:contrast=${ffC}:saturation=${ffS}:gamma=${ffG}`);
+    }
+
+    // Fit & pad to target resolution + constant FPS + SAR 1:1
+    vf.push(`scale=${outW}:${outH}:force_original_aspect_ratio=decrease`);
+    vf.push(`pad=${outW}:${outH}:(ow-iw)/2:(oh-ih)/2:black`);
+    vf.push('setsar=1');
+    vf.push(`fps=${fps}`);
+    vf.push('format=yuv420p');
+
+    const vLabel = `[v${idx}]`;
+    filterParts.push(`[${vi}:v]${vf.join(',')}${vLabel}`);
+    clipVideoLabels.push(vLabel);
+
+    // Audio chain for this clip (generate exact-length silence if clip has no audio or is muted)
+    const aLabel = `[a${idx}]`;
+    const vol = clip.mute ? 0 : Math.max(0, Math.min(3, Number(clip.volume ?? 1)));
+    if (clip.hasAudio !== false && vol > 0.001) {
+      const af = ['asetpts=PTS-STARTPTS'];
+      const atempo = buildAtempoChain(speed);
+      if (atempo) af.push(atempo);
+      if (Math.abs(vol - 1.0) > 0.005) af.push(`volume=${vol.toFixed(3)}`);
+      af.push('aresample=48000', 'aformat=sample_fmts=fltp:channel_layouts=stereo');
+      af.push(`atrim=0:${outDur.toFixed(4)}`, 'asetpts=PTS-STARTPTS');
+      filterParts.push(`[${vi}:a]${af.join(',')}${aLabel}`);
+    } else {
+      filterParts.push(
+        `anullsrc=r=48000:cl=stereo,atrim=duration=${outDur.toFixed(4)},asetpts=PTS-STARTPTS${aLabel}`
+      );
+    }
+    clipAudioLabels.push(aLabel);
+  });
+
+  // 2. Concatenate video clips into [vbase] and [abase]
+  let currentVideo = '[vbase]';
+  let currentAudio = '[abase]';
+  if (videoClips.length === 1) {
+    filterParts.push(`${clipVideoLabels[0]}null[vbase]`);
+    filterParts.push(`${clipAudioLabels[0]}anull[abase]`);
+  } else {
+    const pairs = clipVideoLabels.map((vl, i) => `${vl}${clipAudioLabels[i]}`).join('');
+    filterParts.push(`${pairs}concat=n=${videoClips.length}:v=1:a=1[vbase][abase]`);
+  }
+
+  // 3. Apply Text / Subtitle PNG overlays (pixel-perfect Myanmar Unicode via Chromium Canvas PNG)
+  overlays.forEach((ov, idx) => {
+    const start = Math.max(0, Number(ov.start || 0));
+    const end = Math.min(totalDuration + 0.1, Number(ov.end || totalDuration));
+    if (end <= start) return;
+
+    const fadeIn = Math.max(0, Number(ov.fadeIn || 0));
+    const fadeOut = Math.max(0, Number(ov.fadeOut || 0));
+    const hasFade = fadeIn > 0.01 || fadeOut > 0.01;
+    const oi = inputIndex++;
+
+    if (hasFade) {
+      inputArgs.push('-loop', '1', '-t', (end + 0.1).toFixed(3), '-framerate', String(fps), '-i', ov.pngPath);
+      const ovFilters = ['format=rgba'];
+      if (fadeIn > 0.01) {
+        ovFilters.push(`fade=t=in:st=${start.toFixed(3)}:d=${fadeIn.toFixed(3)}:alpha=1`);
+      }
+      if (fadeOut > 0.01) {
+        const foStart = Math.max(start, end - fadeOut);
+        ovFilters.push(`fade=t=out:st=${foStart.toFixed(3)}:d=${fadeOut.toFixed(3)}:alpha=1`);
+      }
+      filterParts.push(`[${oi}:v]${ovFilters.join(',')}[ovf${idx}]`);
+      const nextV = `[vov${idx}]`;
+      filterParts.push(
+        `${currentVideo}[ovf${idx}]overlay=0:0:eof_action=pass:enable='between(t,${start.toFixed(3)},${end.toFixed(3)})'${nextV}`
+      );
+      currentVideo = nextV;
+    } else {
+      inputArgs.push('-i', ov.pngPath);
+      const nextV = `[vov${idx}]`;
+      filterParts.push(
+        `${currentVideo}[${oi}:v]overlay=0:0:enable='between(t,${start.toFixed(3)},${end.toFixed(3)})'${nextV}`
+      );
+      currentVideo = nextV;
+    }
+  });
+
+  // 4. Mix background audio / music clips onto [abase]
+  if (audioClips.length > 0 && format !== 'gif') {
+    const mixInputs = [currentAudio];
+    audioClips.forEach((ac, idx) => {
+      const inPt = Math.max(0, Number(ac.inPoint || 0));
+      const dur = Math.max(0.05, Number(ac.outPoint || ac.duration || 1) - inPt);
+      const startMs = Math.max(0, Math.round(Number(ac.startTime || 0) * 1000));
+      const vol = Math.max(0, Math.min(3, Number(ac.volume ?? 1)));
+      const fadeIn = Math.max(0, Math.min(dur / 2, Number(ac.fadeIn || 0)));
+      const fadeOut = Math.max(0, Math.min(dur / 2, Number(ac.fadeOut || 0)));
+
+      const ai = inputIndex++;
+      inputArgs.push('-ss', inPt.toFixed(4), '-t', dur.toFixed(4), '-i', ac.filePath);
+
+      const af = [
+        'asetpts=PTS-STARTPTS',
+        'aresample=48000',
+        'aformat=sample_fmts=fltp:channel_layouts=stereo'
+      ];
+      if (fadeIn > 0.01) af.push(`afade=t=in:st=0:d=${fadeIn.toFixed(3)}`);
+      if (fadeOut > 0.01) af.push(`afade=t=out:st=${Math.max(0, dur - fadeOut).toFixed(3)}:d=${fadeOut.toFixed(3)}`);
+      if (Math.abs(vol - 1.0) > 0.005) af.push(`volume=${vol.toFixed(3)}`);
+      if (startMs > 0) af.push(`adelay=${startMs}|${startMs}`);
+      af.push(`apad=whole_dur=${totalDuration.toFixed(4)}`, `atrim=0:${totalDuration.toFixed(4)}`);
+
+      const bgmLabel = `[bgm${idx}]`;
+      filterParts.push(`[${ai}:a]${af.join(',')}${bgmLabel}`);
+      mixInputs.push(bgmLabel);
+    });
+
+    filterParts.push(
+      `${mixInputs.join('')}amix=inputs=${mixInputs.length}:duration=first:dropout_transition=0:normalize=0[amixed]`
+    );
+    currentAudio = '[amixed]';
+  }
+
+  // 5. Final output format encoding args
+  const outputArgs = [];
+  if (format === 'gif') {
+    filterParts.push(
+      `${currentVideo}split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer[vgif]`
+    );
+    currentVideo = '[vgif]';
+    outputArgs.push('-map', currentVideo, '-an', '-loop', '0');
+  } else if (format === 'webm') {
+    filterParts.push(`${currentVideo}format=yuv420p[vfinal]`);
+    currentVideo = '[vfinal]';
+    outputArgs.push(
+      '-map', currentVideo,
+      '-map', currentAudio,
+      '-c:v', 'libvpx-vp9',
+      '-crf', String(Math.min(63, crf + 8)),
+      '-b:v', '0',
+      '-deadline', 'realtime',
+      '-cpu-used', '4',
+      '-c:a', 'libopus',
+      '-b:a', '128k'
+    );
+  } else if (format === 'mkv') {
+    filterParts.push(`${currentVideo}format=yuv420p[vfinal]`);
+    currentVideo = '[vfinal]';
+    outputArgs.push(
+      '-map', currentVideo,
+      '-map', currentAudio,
+      '-c:v', 'libx264',
+      '-preset', 'medium',
+      '-crf', String(crf),
+      '-c:a', 'aac',
+      '-b:a', '192k'
+    );
+  } else {
+    // Default MP4 (H.264 + AAC)
+    filterParts.push(`${currentVideo}format=yuv420p[vfinal]`);
+    currentVideo = '[vfinal]';
+    outputArgs.push(
+      '-map', currentVideo,
+      '-map', currentAudio,
+      '-c:v', 'libx264',
+      '-preset', 'medium',
+      '-crf', String(crf),
+      '-c:a', 'aac',
+      '-b:a', '192k',
+      '-movflags', '+faststart'
+    );
+  }
+
+  const args = [
+    '-y',
+    '-hide_banner',
+    '-loglevel', 'info',
+    ...inputArgs,
+    '-filter_complex', filterParts.join(';'),
+    ...outputArgs,
+    spec.output.filePath
+  ];
+
+  return { args, totalDuration };
+}
+
+/**
+ * Execute an export job with temporary overlay PNG materialization and live progress events.
+ * Returns { promise, cancel }.
+ */
+function runExport(spec, onProgress) {
+  const { ffmpeg } = getBinaryPaths();
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mymcut-'));
+  let proc = null;
+  let canceled = false;
+
+  const cleanup = () => {
+    try {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    } catch (_) {
+      // Ignore temp cleanup errors
+    }
+  };
+
+  const promise = new Promise((resolve, reject) => {
+    try {
+      // Materialize any base64 PNG overlays into temp files
+      const preparedOverlays = (spec.overlays || []).map((ov, i) => {
+        if (ov.pngPath && fs.existsSync(ov.pngPath)) return ov;
+        if (ov.pngBase64) {
+          const cleanB64 = ov.pngBase64.replace(/^data:image\/png;base64,/, '');
+          const pngPath = path.join(tempDir, `overlay_${i}.png`);
+          fs.writeFileSync(pngPath, Buffer.from(cleanB64, 'base64'));
+          return { ...ov, pngPath };
+        }
+        return null;
+      }).filter(Boolean);
+
+      const { args, totalDuration } = buildExportArgs({
+        ...spec,
+        overlays: preparedOverlays
+      });
+
+      proc = spawn(ffmpeg, args, { windowsHide: true });
+      let stderrLog = '';
+
+      proc.stderr.on('data', (chunk) => {
+        const text = chunk.toString();
+        stderrLog += text;
+        if (stderrLog.length > 20000) stderrLog = stderrLog.slice(-15000);
+
+        const lines = text.split(/\r?\n/);
+        for (const line of lines) {
+          const curSec = parseTimecodeToSeconds(line);
+          if (curSec !== null && totalDuration > 0 && typeof onProgress === 'function') {
+            const speedMatch = line.match(/speed=\s*([\d.]+x)/);
+            const percent = Math.max(0, Math.min(99, Math.round((curSec / totalDuration) * 100)));
+            onProgress({
+              percent,
+              currentSeconds: curSec,
+              totalSeconds: totalDuration,
+              speed: speedMatch ? speedMatch[1] : ''
+            });
+          }
+        }
+      });
+
+      proc.on('error', (err) => {
+        cleanup();
+        reject(new Error(`Failed to start FFmpeg: ${err.message}`));
+      });
+
+      proc.on('close', (code) => {
+        cleanup();
+        if (canceled) {
+          return reject(new Error('Export canceled by user.'));
+        }
+        if (code === 0) {
+          if (typeof onProgress === 'function') {
+            onProgress({ percent: 100, currentSeconds: totalDuration, totalSeconds: totalDuration, speed: '' });
+          }
+          resolve({
+            outputPath: spec.output.filePath,
+            duration: totalDuration
+          });
+        } else {
+          const tail = stderrLog.trim().split(/\r?\n/).slice(-8).join('\n');
+          reject(new Error(`FFmpeg failed (exit ${code}):\n${tail}`));
+        }
+      });
+    } catch (err) {
+      cleanup();
+      reject(err);
+    }
+  });
+
+  const cancel = () => {
+    canceled = true;
+    if (proc && !proc.killed) {
+      proc.kill('SIGTERM');
+    }
+  };
+
+  return { promise, cancel };
+}
+
+module.exports = {
+  getBinaryPaths,
+  checkFfmpegAvailable,
+  probeMedia,
+  extractThumbnail,
+  extractWaveformPeaks,
+  buildAtempoChain,
+  buildExportArgs,
+  runExport,
+  FILTER_PRESET_CHAINS
+};
