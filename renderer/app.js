@@ -41,6 +41,19 @@
     projectName: 'Untitled Project',
     aspect: '16:9',
     bgMode: 'black', // 'black' | 'blur'
+    proxyMode: false,
+    toolMode: 'select', // 'select' (V) | 'razor' (C)
+    shuttleRate: 1,     // J/K/L shuttle multiplier (-2, -1, 1, 2, 4)
+    workIn: null,       // Sequence Work Area In (sec)
+    workOut: null,      // Sequence Work Area Out (sec)
+    markers: [],        // [{ id, time, label }]
+    tracks: {
+      text: { visible: true, locked: false },
+      overlay: { visible: true, locked: false },
+      video: { visible: true, locked: false },
+      audio1: { mute: false, solo: false, locked: false },
+      audio2: { mute: false, solo: false, locked: false }
+    },
     lang: 'both',
     zoom: 60,
     snapEnabled: true,
@@ -50,7 +63,7 @@
     gpuInfo: { available: false, codec: 'libx264', label: 'CPU (libx264)' },
     mediaLibrary: [],
     videoClips: [],
-    overlayClips: [],   // O1 (type: 'blur' | 'image' | 'chroma' | 'callout')
+    overlayClips: [],   // O1 (type: 'adjustment' | 'blur' | 'image' | 'chroma' | 'callout')
     audioClips: [],     // A1 (track: 1) & A2 (track: 2)
     textClips: [],      // T1
     selected: null,     // { type: 'video'|'overlay'|'audio'|'text', id }
@@ -60,6 +73,7 @@
     lastExportPath: null
   };
 
+  const lutCache = new Map(); // lutKey -> parsed 3D LUT object from MYM_PRO.parseCubeLut
   const videoPool = new Map();
   const audioPool = new Map();
   const imagePool = new Map();
@@ -75,6 +89,7 @@
     projectName: $('#project-name'),
     aspectSelect: $('#aspect-select'),
     btnBgMode: $('#btn-bg-mode'),
+    btnProxyMode: $('#btn-proxy-mode'),
     langSelect: $('#lang-select'),
     ffmpegBadge: $('#ffmpeg-badge'),
     autosaveStatus: $('#autosave-status'),
@@ -96,6 +111,7 @@
     mediaCount: $('#media-count'),
     leftFilterGrid: $('#left-filter-grid'),
     leftTransitionGrid: $('#left-transition-grid'),
+    btnAddAdjustment: $('#btn-add-adjustment'),
     btnAddBlur: $('#btn-add-blur'),
     btnAddMosaic: $('#btn-add-mosaic'),
     btnAddLogoQuick: $('#btn-add-logo-quick'),
@@ -110,17 +126,23 @@
 
     previewCanvas: $('#preview-canvas'),
     safeGuides: $('#safe-guides'),
+    shuttleBadge: $('#shuttle-badge'),
     btnSnapshot: $('#btn-snapshot'),
     btnSafeGrid: $('#btn-safe-grid'),
     monitorResLabel: $('#monitor-res-label'),
     emptyStageOverlay: $('#empty-stage-overlay'),
     timecodeCurrent: $('#timecode-current'),
     timecodeTotal: $('#timecode-total'),
+    workAreaReadout: $('#work-area-readout'),
+    btnMarkIn: $('#btn-mark-in'),
+    btnMarkOut: $('#btn-mark-out'),
     btnPlayPause: $('#btn-play-pause'),
     btnJumpStart: $('#btn-jump-start'),
     btnJumpEnd: $('#btn-jump-end'),
     btnPrevFrame: $('#btn-prev-frame'),
     btnNextFrame: $('#btn-next-frame'),
+    vuBarL: $('#vu-bar-l'),
+    vuBarR: $('#vu-bar-r'),
     masterVolume: $('#master-volume'),
 
     // Video Inspector
@@ -169,15 +191,31 @@
     inpClipVfx: $('#inp-clip-vfx'),
     inpClipEq: $('#inp-clip-eq'),
 
-    // Color Inspector
+    // Lumetri Pro Color Inspector
+    colorScopeCanvas: $('#color-scope-canvas'),
+    colorTargetLabel: $('#color-target-label'),
     inspColorEmpty: $('#insp-color-empty'),
     inspColorControls: $('#insp-color-controls'),
     inspFilterGrid: $('#insp-filter-grid'),
     btnResetColor: $('#btn-reset-color'),
+    btnImportLut: $('#btn-import-lut'),
+    btnClearLut: $('#btn-clear-lut'),
+    browserLutInput: $('#browser-lut-input'),
+    lutFileName: $('#lut-file-name'),
+    inpExposure: $('#inp-exposure'),
+    valExposure: $('#val-exposure'),
     inpBrightness: $('#inp-brightness'),
     valBrightness: $('#val-brightness'),
     inpContrast: $('#inp-contrast'),
     valContrast: $('#val-contrast'),
+    inpHighlights: $('#inp-highlights'),
+    valHighlights: $('#val-highlights'),
+    inpShadows: $('#inp-shadows'),
+    valShadows: $('#val-shadows'),
+    inpTemperature: $('#inp-temperature'),
+    valTemperature: $('#val-temperature'),
+    inpTint: $('#inp-tint'),
+    valTint: $('#val-tint'),
     inpSaturation: $('#inp-saturation'),
     valSaturation: $('#val-saturation'),
     inpGamma: $('#inp-gamma'),
@@ -187,12 +225,15 @@
     // Overlay Inspector
     inspOvEmpty: $('#insp-ov-empty'),
     inspOvControls: $('#insp-ov-controls'),
+    btnOvQuickAdj: $('#btn-ov-quick-adj'),
     btnOvQuickArrow: $('#btn-ov-quick-arrow'),
     btnOvQuickBlur: $('#btn-ov-quick-blur'),
     inspOvTypeBadge: $('#insp-ov-type-badge'),
     inspOvName: $('#insp-ov-name'),
     inpOvStart: $('#inp-ov-start'),
     inpOvEnd: $('#inp-ov-end'),
+    ovSecAdjustment: $('#ov-sec-adjustment'),
+    btnAdjOpenColor: $('#btn-adj-open-color'),
     ovSecPos: $('#ov-sec-pos'),
     inpOvX: $('#inp-ov-x'),
     valOvX: $('#val-ov-x'),
@@ -257,7 +298,7 @@
     inpTextFadeIn: $('#inp-text-fade-in'),
     inpTextFadeOut: $('#inp-text-fade-out'),
 
-    // Audio Inspector
+    // Audio Inspector (Pro Mixer)
     inspAudioEmpty: $('#insp-audio-empty'),
     inspAudioControls: $('#insp-audio-controls'),
     inpAudioTrack: $('#inp-audio-track'),
@@ -268,17 +309,28 @@
     inpAudioVol: $('#inp-audio-vol'),
     valAudioVol: $('#val-audio-vol'),
     btnAudioMute: $('#btn-audio-mute'),
+    inpAudioPan: $('#inp-audio-pan'),
+    valAudioPan: $('#val-audio-pan'),
     inpAudioDuck: $('#inp-audio-duck'),
+    btnResetEq3: $('#btn-reset-eq3'),
+    inpEqBass: $('#inp-eq-bass'),
+    valEqBass: $('#val-eq-bass'),
+    inpEqMid: $('#inp-eq-mid'),
+    valEqMid: $('#val-eq-mid'),
+    inpEqTreble: $('#inp-eq-treble'),
+    valEqTreble: $('#val-eq-treble'),
     inpAudioNr: $('#inp-audio-nr'),
     inpAudioVfx: $('#inp-audio-vfx'),
     inpAudioEq: $('#inp-audio-eq'),
     inpAudioFadeIn: $('#inp-audio-fade-in'),
     inpAudioFadeOut: $('#inp-audio-fade-out'),
 
-    // Timeline (5 Tracks)
+    // Timeline (5 Tracks + Pro Tools)
     timelineScroll: $('#timeline-scroll'),
     timelineCanvas: $('#timeline-canvas'),
     rulerCanvas: $('#ruler-canvas'),
+    workAreaBar: $('#work-area-bar'),
+    rulerMarkers: $('#ruler-markers'),
     trackText: $('#track-text'),
     trackOverlay: $('#track-overlay'),
     trackVideo: $('#track-video'),
@@ -289,15 +341,21 @@
     btnZoomOut: $('#btn-zoom-out'),
     btnZoomIn: $('#btn-zoom-in'),
     btnZoomFit: $('#btn-zoom-fit'),
+    btnToolSelect: $('#btn-tool-select'),
+    btnToolRazor: $('#btn-tool-razor'),
     btnTlSplit: $('#btn-tl-split'),
     btnTlFreeze: $('#btn-tl-freeze'),
     btnTlAddText: $('#btn-tl-add-text'),
+    btnTlAddAdj: $('#btn-tl-add-adj'),
     btnTlAddCallout: $('#btn-tl-add-callout'),
     btnTlAddBlur: $('#btn-tl-add-blur'),
+    btnTlMarker: $('#btn-tl-marker'),
     btnTlDup: $('#btn-tl-dup'),
     btnTlMoveLeft: $('#btn-tl-move-left'),
     btnTlMoveRight: $('#btn-tl-move-right'),
+    btnTlRippleDel: $('#btn-tl-ripple-del'),
     btnTlDelete: $('#btn-tl-delete'),
+    btnTlClearIo: $('#btn-tl-clear-io'),
     btnTlSnap: $('#btn-tl-snap'),
 
     // Export Modal
@@ -309,6 +367,8 @@
     expRes: $('#exp-res'),
     expFps: $('#exp-fps'),
     expQuality: $('#exp-quality'),
+    expBitrate: $('#exp-bitrate'),
+    expRange: $('#exp-range'),
     expHwAccel: $('#exp-hwaccel'),
     exportSummary: $('#export-summary'),
     exportProgressBox: $('#export-progress-box'),
@@ -543,7 +603,11 @@
       textClips: state.textClips,
       selected: state.selected,
       aspect: state.aspect,
-      bgMode: state.bgMode
+      bgMode: state.bgMode,
+      workIn: state.workIn,
+      workOut: state.workOut,
+      markers: state.markers,
+      tracks: state.tracks
     });
   }
 
@@ -564,6 +628,10 @@
     state.selected = parsed.selected || null;
     if (parsed.aspect) { state.aspect = parsed.aspect; dom.aspectSelect.value = state.aspect; applyCanvasDimensions(); }
     if (parsed.bgMode) { state.bgMode = parsed.bgMode; updateBgModeBtn(); }
+    state.workIn = parsed.workIn ?? null;
+    state.workOut = parsed.workOut ?? null;
+    state.markers = parsed.markers || [];
+    if (parsed.tracks) state.tracks = parsed.tracks;
     syncMediaPools();
     renderAll();
   }
@@ -605,6 +673,12 @@
     renderPreviewFrame();
   }
 
+  function getPlaybackUrlForMedia(media) {
+    if (!media) return null;
+    if (state.proxyMode && media.proxyUrl) return media.proxyUrl;
+    return media.fileUrl;
+  }
+
   // --- Media Pool Sync ---
   function syncMediaPools() {
     const activeV = new Set(state.videoClips.map((c) => c.id));
@@ -612,16 +686,25 @@
       if (!activeV.has(cid)) { el.pause(); el.removeAttribute('src'); el.load(); videoPool.delete(cid); }
     }
     state.videoClips.forEach((clip) => {
+      const media = getMediaById(clip.mediaId);
+      const desiredUrl = getPlaybackUrlForMedia(media);
       if (!videoPool.has(clip.id)) {
-        const media = getMediaById(clip.mediaId);
-        if (media && media.fileUrl) {
+        if (desiredUrl) {
           const v = document.createElement('video');
-          v.src = media.fileUrl;
+          v.src = desiredUrl;
+          v.dataset.srcUrl = desiredUrl;
           v.preload = 'auto';
           v.playsInline = true;
           v.crossOrigin = 'anonymous';
           v.addEventListener('loadeddata', () => { if (!state.playing) renderPreviewFrame(); });
           videoPool.set(clip.id, v);
+        }
+      } else if (desiredUrl) {
+        const v = videoPool.get(clip.id);
+        if (v.dataset.srcUrl !== desiredUrl) {
+          v.src = desiredUrl;
+          v.dataset.srcUrl = desiredUrl;
+          v.load();
         }
       }
     });
@@ -991,9 +1074,161 @@
     renderAll();
   }
 
-  // --- Add Clips, Callouts & Overlays ---
+  // --- Add Clips, Callouts, Adjustment Layers & Pro Tools ---
   function createDefaultFilter() {
-    return { preset: 'none', brightness: 0, contrast: 0, saturation: 100, gamma: 1.0 };
+    return {
+      preset: 'none',
+      exposure: 0,
+      brightness: 0,
+      contrast: 0,
+      highlights: 0,
+      shadows: 0,
+      temperature: 0,
+      tint: 0,
+      saturation: 100,
+      gamma: 1.0,
+      lutPath: null,
+      lutName: null
+    };
+  }
+
+  function isTrackLocked(trackId) {
+    return Boolean(state.tracks[trackId]?.locked);
+  }
+
+  function isAudioTrackEffectiveMuted(trackNum) {
+    const a1 = state.tracks.audio1 || { mute: false, solo: false };
+    const a2 = state.tracks.audio2 || { mute: false, solo: false };
+    const anySolo = a1.solo || a2.solo;
+    const t = trackNum === 2 ? a2 : a1;
+    if (anySolo) return !t.solo;
+    return Boolean(t.mute);
+  }
+
+  function setToolMode(mode) {
+    state.toolMode = mode === 'razor' ? 'razor' : 'select';
+    dom.btnToolSelect?.classList.toggle('active-toggle', state.toolMode === 'select');
+    dom.btnToolRazor?.classList.toggle('active-toggle', state.toolMode === 'razor');
+    dom.timelineCanvas?.classList.toggle('razor-mode', state.toolMode === 'razor');
+  }
+
+  function updateProxyModeBtn() {
+    if (!dom.btnProxyMode) return;
+    dom.btnProxyMode.textContent = state.proxyMode ? 'Proxy: 720p' : 'Proxy: Off';
+    dom.btnProxyMode.classList.toggle('active-toggle', state.proxyMode);
+  }
+
+  async function generateProxyForMedia(mediaId) {
+    const media = getMediaById(mediaId);
+    if (!media || media.type !== 'video') return;
+    if (!isDesktop) {
+      return showToast('4K Proxy generation works on Desktop (Windows/Linux) FFmpeg engine.');
+    }
+    showToast(`720p Proxy ဖန်တီးနေပါသည်: ${media.fileName}...`, 4000);
+    try {
+      const res = await api.generateProxy(media.filePath);
+      media.proxyPath = res.proxyPath;
+      media.proxyUrl = res.proxyUrl;
+      state.proxyMode = true;
+      updateProxyModeBtn();
+      syncMediaPools();
+      renderMediaLibrary();
+      showToast(`720p Proxy အဆင်သင့်ဖြစ်ပါပြီ: ${media.fileName}`);
+    } catch (err) {
+      showToast(`Proxy Error: ${err.message}`, 4500);
+    }
+  }
+
+  function getColorTarget() {
+    const vc = getSelectedVideoClip();
+    if (vc) return { kind: 'video', item: vc, label: `V1: ${vc.name}` };
+    const ov = getSelectedOverlayClip();
+    if (ov && ov.type === 'adjustment') return { kind: 'adjustment', item: ov, label: `ADJ: ${ov.name}` };
+    return null;
+  }
+
+  function applyLutContent(fileName, content, filePath = null) {
+    const target = getColorTarget();
+    if (!target) return showToast('LUT ထည့်ရန် ဗီဒီယိုကလစ် သို့မဟုတ် Adjustment Layer တစ်ခုကို အရင်ရွေးပါ');
+    const parsed = window.MYM_PRO ? window.MYM_PRO.parseCubeLut(content, fileName) : null;
+    if (!parsed) return showToast('Invalid .cube 3D LUT file');
+    pushHistory();
+    target.item.filter = target.item.filter || createDefaultFilter();
+    const cacheKey = filePath || `mem:${fileName}`;
+    lutCache.set(cacheKey, parsed);
+    target.item.filter.lutPath = filePath || null;
+    target.item.filter.lutKey = cacheKey;
+    target.item.filter.lutName = fileName;
+    renderInspector();
+    renderPreviewFrame();
+    showToast(`3D LUT ထည့်ပြီးပါပြီ: ${fileName}`);
+  }
+
+  async function importLutFile() {
+    const target = getColorTarget();
+    if (!target) return showToast('LUT ထည့်ရန် ဗီဒီယိုကလစ် သို့မဟုတ် Adjustment Layer တစ်ခုကို အရင်ရွေးပါ');
+    if (isDesktop && api.openLutDialog) {
+      const res = await api.openLutDialog();
+      if (res && res.content) applyLutContent(res.fileName, res.content, res.filePath);
+    } else if (dom.browserLutInput) {
+      dom.browserLutInput.click();
+    }
+  }
+
+  function addAdjustmentLayer() {
+    if (isTrackLocked('overlay')) return showToast('O1 Track Lock ချထားပါသည်');
+    pushHistory();
+    const start = Number(state.playhead.toFixed(2));
+    const total = getTotalDuration();
+    const end = Number(Math.max(start + 4.0, total > start + 1 ? total : start + 5.0).toFixed(2));
+    const ov = {
+      id: uid('ov'),
+      type: 'adjustment',
+      name: 'Adjustment Layer',
+      start,
+      end,
+      filter: createDefaultFilter(),
+      fx: { vignette: false, sharpen: false, grain: false, glitch: false }
+    };
+    state.overlayClips.push(ov);
+    state.selected = { type: 'overlay', id: ov.id };
+    switchInspectorTab('color');
+    renderAll();
+    showToast('Adjustment Layer ထည့်ပြီးပါပြီ — Lumetri Color ဖြင့် Global Grade ပြင်နိုင်ပါပြီ');
+  }
+
+  function markInPoint() {
+    pushHistory();
+    state.workIn = Number(state.playhead.toFixed(2));
+    if (state.workOut !== null && state.workOut <= state.workIn + 0.1) state.workOut = null;
+    renderTimeline();
+    showToast(`Work Area In [ ${formatTime(state.workIn)}`);
+  }
+
+  function markOutPoint() {
+    pushHistory();
+    state.workOut = Number(state.playhead.toFixed(2));
+    if (state.workIn !== null && state.workOut <= state.workIn + 0.1) state.workIn = 0;
+    renderTimeline();
+    showToast(`Work Area Out ] ${formatTime(state.workOut)}`);
+  }
+
+  function clearWorkArea() {
+    if (state.workIn === null && state.workOut === null) return;
+    pushHistory();
+    state.workIn = null;
+    state.workOut = null;
+    renderTimeline();
+    showToast('Work Area (I/O) ဖျက်ပြီးပါပြီ');
+  }
+
+  function addTimelineMarker() {
+    pushHistory();
+    const t = Number(state.playhead.toFixed(2));
+    const idx = state.markers.length + 1;
+    state.markers.push({ id: uid('mk'), time: t, label: `M${idx}` });
+    renderTimeline();
+    showToast(`⚑ Marker M${idx} @ ${formatTime(t)}`);
   }
 
   function addMediaToTimeline(mediaId) {
@@ -1001,6 +1236,7 @@
     if (!media) return;
     if (media.type === 'image') { addImageOverlay(media.id); return; }
     if (media.type === 'audio') { addAudioAssetAt(media, state.playhead, 1); return; }
+    if (isTrackLocked('video')) return showToast('V1 Track Lock ချထားပါသည်');
 
     pushHistory();
     const clip = {
@@ -1024,6 +1260,8 @@
       crop: { top: 0, bottom: 0, left: 0, right: 0 },
       volume: 1.0,
       mute: false,
+      pan: 0,
+      eq3: { bass: 0, mid: 0, treble: 0 },
       noiseReduction: 'none',
       voiceEffect: 'none',
       audioEq: 'none',
@@ -1186,12 +1424,12 @@
     showToast('ဗီဒီယိုအသံကို A2 track ပေါ် သီးသန့်ခွဲထုတ်ပြီးပါပြီ!');
   }
 
-  // --- V1 Split, Freeze, Duplicate, Move, Delete ---
-  function splitSelectedOrActiveVideo() {
+  // --- V1 Split, Razor Cut, Freeze, Duplicate, Move, Delete & Ripple Delete ---
+  function splitVideoAtTime(t) {
+    if (isTrackLocked('video')) return showToast('V1 Track Lock ချထားပါသည်');
     const layout = getVideoTimelineLayout();
-    const t = state.playhead;
     const hit = layout.find((item) => t > item.start + 0.1 && t < item.end - 0.1);
-    if (!hit) return showToast('ဖြတ်ရန် Playhead ကို ဗီဒီယိုကလစ် အလယ်မှာ ထားပါ');
+    if (!hit) return showToast('ဖြတ်ရန် Playhead သို့မဟုတ် Razor ကို ဗီဒီယိုကလစ် အလယ်မှာ ထားပါ');
 
     pushHistory();
     if (hit.clip.isFreezeFrame) {
@@ -1212,6 +1450,10 @@
     syncMediaPools();
     renderAll();
     showToast('ဗီဒီယို ဖြတ်ပြီးပါပြီ / Clip split');
+  }
+
+  function splitSelectedOrActiveVideo() {
+    splitVideoAtTime(state.playhead);
   }
 
   function insertFreezeFrameAtPlayhead() {
@@ -1304,8 +1546,16 @@
 
   function deleteSelected() {
     if (!state.selected) return;
-    pushHistory();
     const { type, id } = state.selected;
+    if (type === 'video' && isTrackLocked('video')) return showToast('V1 Track Lock ချထားပါသည်');
+    if (type === 'overlay' && isTrackLocked('overlay')) return showToast('O1 Track Lock ချထားပါသည်');
+    if (type === 'text' && isTrackLocked('text')) return showToast('T1 Track Lock ချထားပါသည်');
+    if (type === 'audio') {
+      const ac = state.audioClips.find((c) => c.id === id);
+      const tid = ac?.track === 2 ? 'audio2' : 'audio1';
+      if (isTrackLocked(tid)) return showToast(`${tid.toUpperCase()} Track Lock ချထားပါသည်`);
+    }
+    pushHistory();
     if (type === 'video') state.videoClips = state.videoClips.filter((c) => c.id !== id);
     else if (type === 'overlay') state.overlayClips = state.overlayClips.filter((c) => c.id !== id);
     else if (type === 'text') state.textClips = state.textClips.filter((c) => c.id !== id);
@@ -1315,19 +1565,75 @@
     renderAll();
   }
 
-  // --- Preview Compositor (9:16 Blur BG, Keyframe Zoom/Pan, Video FX, Split Screen, Callouts) ---
+  /**
+   * Premiere-style Ripple Delete: deletes the selected clip and shifts downstream
+   * overlays, text, audio, and markers left by the deleted clip's duration.
+   */
+  function rippleDeleteSelected() {
+    if (!state.selected) return;
+    const { type, id } = state.selected;
+    if (type !== 'video') {
+      deleteSelected();
+      return;
+    }
+    if (isTrackLocked('video')) return showToast('V1 Track Lock ချထားပါသည်');
+    const layout = getVideoTimelineLayout();
+    const target = layout.find((it) => it.clip.id === id);
+    if (!target) return;
+
+    pushHistory();
+    const cutAt = target.start;
+    const shift = target.duration;
+    state.videoClips = state.videoClips.filter((c) => c.id !== id);
+
+    // Ripple shift unlocked overlays, text, audio, and markers past the deleted clip
+    if (!isTrackLocked('overlay')) {
+      state.overlayClips.forEach((ov) => {
+        if (ov.start >= cutAt + shift * 0.5) {
+          ov.start = Number(Math.max(0, ov.start - shift).toFixed(2));
+          ov.end = Number(Math.max(ov.start + 0.2, ov.end - shift).toFixed(2));
+        }
+      });
+    }
+    if (!isTrackLocked('text')) {
+      state.textClips.forEach((tc) => {
+        if (tc.start >= cutAt + shift * 0.5) {
+          tc.start = Number(Math.max(0, tc.start - shift).toFixed(2));
+          tc.end = Number(Math.max(tc.start + 0.2, tc.end - shift).toFixed(2));
+        }
+      });
+    }
+    state.audioClips.forEach((ac) => {
+      const tid = ac.track === 2 ? 'audio2' : 'audio1';
+      if (!isTrackLocked(tid) && ac.startTime >= cutAt + shift * 0.5) {
+        ac.startTime = Number(Math.max(0, ac.startTime - shift).toFixed(2));
+      }
+    });
+    state.markers.forEach((mk) => {
+      if (mk.time >= cutAt + shift * 0.5) mk.time = Number(Math.max(0, mk.time - shift).toFixed(2));
+    });
+
+    state.selected = null;
+    state.playhead = Math.min(state.playhead, getTotalDuration());
+    syncMediaPools();
+    renderAll();
+    showToast(`⌫ Ripple Deleted (${shift.toFixed(1)}s ကွက်လပ်ပြန်ကပ်ပြီး)`);
+  }
+
+  // --- Preview Compositor (9:16 Blur BG, Keyframe Zoom/Pan, Lumetri + LUT, Adjustment Layer) ---
   function buildCssFilter(filterObj) {
     const f = filterObj || {};
     const parts = [];
     const preset = FILTER_PRESETS.find((p) => p.id === (f.preset || 'none'));
     if (preset && preset.css) parts.push(preset.css);
 
+    const exp = Math.max(-2, Math.min(2, Number(f.exposure || 0)));
     const b = Number(f.brightness || 0);
     const c = Number(f.contrast || 0);
     const s = f.saturation !== undefined ? Number(f.saturation) : 100;
     const g = f.gamma !== undefined ? Number(f.gamma) : 1;
 
-    const effB = Math.max(0.1, (1 + b / 100) * Math.pow(g, 0.35));
+    const effB = Math.max(0.1, (1 + b / 100) * Math.pow(2, exp * 0.45) * Math.pow(g, 0.35));
     const effC = Math.max(0.1, 1 + c / 100);
     const effS = Math.max(0, s / 100);
     if (Math.abs(effB - 1) > 0.01) parts.push(`brightness(${effB.toFixed(2)})`);
@@ -1600,6 +1906,61 @@
 
   let activeHitboxes = [];
 
+  function applyCanvasLumetriAndLut(targetCtx, filterObj, cw, ch) {
+    if (!filterObj || !window.MYM_PRO) return;
+    const f = filterObj;
+    const parsedLut = f.lutKey ? lutCache.get(f.lutKey) : null;
+    const needsPixel =
+      Math.abs(Number(f.temperature || 0)) > 1 ||
+      Math.abs(Number(f.tint || 0)) > 1 ||
+      Math.abs(Number(f.highlights || 0)) > 1 ||
+      Math.abs(Number(f.shadows || 0)) > 1 ||
+      Boolean(parsedLut);
+    if (!needsPixel) return;
+    try {
+      const imgData = targetCtx.getImageData(0, 0, cw, ch);
+      window.MYM_PRO.applyProPixelGrade(imgData, f, parsedLut);
+      targetCtx.putImageData(imgData, 0, 0);
+    } catch (_) {
+      // Ignore tainted canvas errors
+    }
+  }
+
+  function applyAdjustmentLayerToCanvas(targetCtx, ov, cw, ch) {
+    const css = buildCssFilter(ov.filter);
+    if (css && css !== 'none') {
+      fxCanvas.width = cw;
+      fxCanvas.height = ch;
+      fxCtx.save();
+      fxCtx.filter = css;
+      fxCtx.drawImage(dom.previewCanvas, 0, 0);
+      fxCtx.restore();
+      targetCtx.drawImage(fxCanvas, 0, 0);
+    }
+    applyCanvasLumetriAndLut(targetCtx, ov.filter, cw, ch);
+    const fx = ov.fx || {};
+    if (fx.vignette) {
+      targetCtx.save();
+      const grad = targetCtx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.28, cw / 2, ch / 2, Math.max(cw, ch) * 0.68);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.62)');
+      targetCtx.fillStyle = grad;
+      targetCtx.fillRect(0, 0, cw, ch);
+      targetCtx.restore();
+    }
+    if (fx.glitch) {
+      targetCtx.save();
+      targetCtx.globalAlpha = 0.14;
+      targetCtx.fillStyle = '#ff2244';
+      targetCtx.fillRect(0, Math.floor((state.playhead * 190) % ch), cw, 6);
+      targetCtx.fillStyle = '#00e5ff';
+      targetCtx.fillRect(0, Math.floor((state.playhead * 310 + 80) % ch), cw, 4);
+      targetCtx.restore();
+    }
+  }
+
+  let scopeLastTs = 0;
+
   function renderPreviewFrame() {
     const cw = dom.previewCanvas.width;
     const ch = dom.previewCanvas.height;
@@ -1612,15 +1973,18 @@
     const hasAnything = state.videoClips.length || state.textClips.length || state.overlayClips.length;
     dom.emptyStageOverlay.style.display = hasAnything ? 'none' : 'flex';
 
-    // 1. V1 Video + Transitions
+    // 1. V1 Video + Transitions (respects track visibility toggle)
     const layout = getVideoTimelineLayout();
-    const activeItems = layout.filter((it) => t >= it.start && t < it.end);
-    if (activeItems.length === 0 && layout.length && Math.abs(t - layout[layout.length - 1].end) < 0.05) {
+    const activeItems = state.tracks.video?.visible === false
+      ? []
+      : layout.filter((it) => t >= it.start && t < it.end);
+    if (state.tracks.video?.visible !== false && activeItems.length === 0 && layout.length && Math.abs(t - layout[layout.length - 1].end) < 0.05) {
       activeItems.push(layout[layout.length - 1]);
     }
 
     if (activeItems.length === 1) {
       drawVideoClipFrame(ctx, activeItems[0], cw, ch);
+      applyCanvasLumetriAndLut(ctx, activeItems[0].clip.filter, cw, ch);
     } else if (activeItems.length >= 2) {
       const outItem = activeItems[0];
       const inItem = activeItems[1];
@@ -1648,147 +2012,176 @@
         drawVideoClipFrame(ctx, outItem, cw, ch, 0, 1, 1);
         drawVideoClipFrame(ctx, inItem, cw, ch, 0, 1, p);
       }
+      applyCanvasLumetriAndLut(ctx, inItem.clip.filter, cw, ch);
     }
 
-    // 2. O1 Overlays (Blur, Image, Split/Chroma, Callouts)
+    // 2. O1 Overlays (Adjustment Layers, Blur, Image, Split/Chroma, Callouts)
     activeHitboxes = [];
-    state.overlayClips.forEach((ov) => {
-      if (t < ov.start || t > ov.end) return;
+    if (state.tracks.overlay?.visible !== false) {
+      state.overlayClips.forEach((ov) => {
+        if (t < ov.start || t > ov.end) return;
 
-      if (ov.type === 'blur') {
-        const bw = Math.max(20, (cw * (ov.width || 26)) / 100);
-        const bh = Math.max(20, (ch * (ov.height || 18)) / 100);
-        const bx = Math.max(0, Math.min(cw - bw, (cw * (ov.x ?? 50)) / 100 - bw / 2));
-        const by = Math.max(0, Math.min(ch - bh, (ch * (ov.y ?? 50)) / 100 - bh / 2));
-        const str = Number(ov.strength || 18);
+        if (ov.type === 'adjustment') {
+          applyAdjustmentLayerToCanvas(ctx, ov, cw, ch);
+        } else if (ov.type === 'blur') {
+          const bw = Math.max(20, (cw * (ov.width || 26)) / 100);
+          const bh = Math.max(20, (ch * (ov.height || 18)) / 100);
+          const bx = Math.max(0, Math.min(cw - bw, (cw * (ov.x ?? 50)) / 100 - bw / 2));
+          const by = Math.max(0, Math.min(ch - bh, (ch * (ov.y ?? 50)) / 100 - bh / 2));
+          const str = Number(ov.strength || 18);
 
-        ctx.save();
-        if (ov.mode === 'mosaic') {
-          const pxSize = Math.max(4, Math.round(str * 0.8));
-          const sw = Math.max(2, Math.floor(bw / pxSize));
-          const sh = Math.max(2, Math.floor(bh / pxSize));
-          fxCanvas.width = sw; fxCanvas.height = sh;
-          fxCtx.imageSmoothingEnabled = false;
-          fxCtx.drawImage(dom.previewCanvas, bx, by, bw, bh, 0, 0, sw, sh);
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(fxCanvas, 0, 0, sw, sh, bx, by, bw, bh);
-        } else {
-          ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
-          ctx.filter = `blur(${Math.round(str * 0.7)}px)`;
-          ctx.drawImage(dom.previewCanvas, 0, 0);
-        }
-        ctx.restore();
-
-        const isSel = state.selected?.type === 'overlay' && state.selected.id === ov.id;
-        ctx.save();
-        ctx.strokeStyle = isSel ? '#e5a00d' : 'rgba(224, 122, 95, 0.55)';
-        ctx.lineWidth = isSel ? 2.5 : 1.5;
-        ctx.setLineDash([6, 4]);
-        ctx.strokeRect(bx, by, bw, bh);
-        ctx.restore();
-        activeHitboxes.push({ type: 'overlay', id: ov.id, box: { x: bx, y: by, w: bw, h: bh } });
-      } else if (ov.type === 'callout') {
-        const box = drawCalloutOnContext(ctx, ov, cw, ch);
-        if (state.selected?.type === 'overlay' && state.selected.id === ov.id) {
           ctx.save();
-          ctx.strokeStyle = '#e5a00d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
-          ctx.strokeRect(box.x - 4, box.y - 4, box.w + 8, box.h + 8);
-          ctx.restore();
-        }
-        activeHitboxes.push({ type: 'overlay', id: ov.id, box });
-      } else if (ov.type === 'image') {
-        const img = imagePool.get(ov.id);
-        if (img && img.complete && img.naturalWidth > 0) {
-          const drawW = (cw * (ov.scale || 20)) / 100;
-          const drawH = drawW * (img.naturalHeight / img.naturalWidth);
-          const bx = (cw * (ov.x ?? 88)) / 100 - drawW / 2;
-          const by = (ch * (ov.y ?? 14)) / 100 - drawH / 2;
-          ctx.save();
-          ctx.globalAlpha = Math.max(0.05, Math.min(1, Number(ov.opacity ?? 1)));
-          ctx.drawImage(img, bx, by, drawW, drawH);
-          ctx.restore();
-          if (state.selected?.type === 'overlay' && state.selected.id === ov.id) {
-            ctx.save(); ctx.strokeStyle = '#e5a00d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
-            ctx.strokeRect(bx - 3, by - 3, drawW + 6, drawH + 6); ctx.restore();
-          }
-          activeHitboxes.push({ type: 'overlay', id: ov.id, box: { x: bx, y: by, w: drawW, h: drawH } });
-        }
-      } else if (ov.type === 'chroma') {
-        const v = chromaVideoPool.get(ov.id);
-        if (v && v.readyState >= 2) {
-          const lay = ov.layout || 'pip';
-          if (lay === 'split-lr' || lay === 'split-tb') {
-            const dx = lay === 'split-lr' ? cw / 2 : 0;
-            const dy = lay === 'split-tb' ? ch / 2 : 0;
-            const dw = lay === 'split-lr' ? cw / 2 : cw;
-            const dh = lay === 'split-tb' ? ch / 2 : ch;
-            const vw = v.videoWidth || 1280;
-            const vh = v.videoHeight || 720;
-            const s = Math.max(dw / vw, dh / vh);
-            const sw = dw / s;
-            const sh = dh / s;
-            ctx.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, dx, dy, dw, dh);
-            ctx.save();
-            ctx.fillStyle = '#0d0f12';
-            if (lay === 'split-lr') ctx.fillRect(cw / 2 - 2, 0, 4, ch);
-            else ctx.fillRect(0, ch / 2 - 2, cw, 4);
-            ctx.restore();
+          if (ov.mode === 'mosaic') {
+            const pxSize = Math.max(4, Math.round(str * 0.8));
+            const sw = Math.max(2, Math.floor(bw / pxSize));
+            const sh = Math.max(2, Math.floor(bh / pxSize));
+            fxCanvas.width = sw; fxCanvas.height = sh;
+            fxCtx.imageSmoothingEnabled = false;
+            fxCtx.drawImage(dom.previewCanvas, bx, by, bw, bh, 0, 0, sw, sh);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(fxCanvas, 0, 0, sw, sh, bx, by, bw, bh);
           } else {
-            const drawW = Math.round((cw * (ov.scale || 48)) / 100);
-            const drawH = Math.round(drawW * ((v.videoHeight || 720) / (v.videoWidth || 1280)));
-            const bx = (cw * (ov.x ?? 50)) / 100 - drawW / 2;
-            const by = (ch * (ov.y ?? 78)) / 100 - drawH / 2;
+            ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+            ctx.filter = `blur(${Math.round(str * 0.7)}px)`;
+            ctx.drawImage(dom.previewCanvas, 0, 0);
+          }
+          ctx.restore();
 
-            if (ov.chromaEnabled !== false) {
-              const pw = Math.min(360, drawW);
-              const ph = Math.max(20, Math.round(pw * (drawH / drawW)));
-              fxCanvas.width = pw; fxCanvas.height = ph;
-              fxCtx.drawImage(v, 0, 0, pw, ph);
-              const frame = fxCtx.getImageData(0, 0, pw, ph);
-              const data = frame.data;
-              const key = hexToRgb(ov.keyColor || '#00ff00');
-              const simDist = (Number(ov.similarity ?? 0.28)) * 442;
-              const blendDist = (Number(ov.blend ?? 0.12)) * 442;
-              for (let i = 0; i < data.length; i += 4) {
-                const dist = Math.hypot(data[i] - key.r, data[i + 1] - key.g, data[i + 2] - key.b);
-                if (dist < simDist) data[i + 3] = 0;
-                else if (blendDist > 1 && dist < simDist + blendDist) data[i + 3] = Math.round(((dist - simDist) / blendDist) * 255);
-              }
-              fxCtx.putImageData(frame, 0, 0);
-              ctx.drawImage(fxCanvas, 0, 0, pw, ph, bx, by, drawW, drawH);
-            } else {
-              ctx.drawImage(v, bx, by, drawW, drawH);
-            }
+          const isSel = state.selected?.type === 'overlay' && state.selected.id === ov.id;
+          ctx.save();
+          ctx.strokeStyle = isSel ? '#e5a00d' : 'rgba(224, 122, 95, 0.55)';
+          ctx.lineWidth = isSel ? 2.5 : 1.5;
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(bx, by, bw, bh);
+          ctx.restore();
+          activeHitboxes.push({ type: 'overlay', id: ov.id, box: { x: bx, y: by, w: bw, h: bh } });
+        } else if (ov.type === 'callout') {
+          const box = drawCalloutOnContext(ctx, ov, cw, ch);
+          if (state.selected?.type === 'overlay' && state.selected.id === ov.id) {
+            ctx.save();
+            ctx.strokeStyle = '#e5a00d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+            ctx.strokeRect(box.x - 4, box.y - 4, box.w + 8, box.h + 8);
+            ctx.restore();
+          }
+          activeHitboxes.push({ type: 'overlay', id: ov.id, box });
+        } else if (ov.type === 'image') {
+          const img = imagePool.get(ov.id);
+          if (img && img.complete && img.naturalWidth > 0) {
+            const drawW = (cw * (ov.scale || 20)) / 100;
+            const drawH = drawW * (img.naturalHeight / img.naturalWidth);
+            const bx = (cw * (ov.x ?? 88)) / 100 - drawW / 2;
+            const by = (ch * (ov.y ?? 14)) / 100 - drawH / 2;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0.05, Math.min(1, Number(ov.opacity ?? 1)));
+            ctx.drawImage(img, bx, by, drawW, drawH);
+            ctx.restore();
             if (state.selected?.type === 'overlay' && state.selected.id === ov.id) {
               ctx.save(); ctx.strokeStyle = '#e5a00d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
               ctx.strokeRect(bx - 3, by - 3, drawW + 6, drawH + 6); ctx.restore();
             }
             activeHitboxes.push({ type: 'overlay', id: ov.id, box: { x: bx, y: by, w: drawW, h: drawH } });
           }
-        }
-      }
-    });
+        } else if (ov.type === 'chroma') {
+          const v = chromaVideoPool.get(ov.id);
+          if (v && v.readyState >= 2) {
+            const lay = ov.layout || 'pip';
+            if (lay === 'split-lr' || lay === 'split-tb') {
+              const dx = lay === 'split-lr' ? cw / 2 : 0;
+              const dy = lay === 'split-tb' ? ch / 2 : 0;
+              const dw = lay === 'split-lr' ? cw / 2 : cw;
+              const dh = lay === 'split-tb' ? ch / 2 : ch;
+              const vw = v.videoWidth || 1280;
+              const vh = v.videoHeight || 720;
+              const s = Math.max(dw / vw, dh / vh);
+              const sw = dw / s;
+              const sh = dh / s;
+              ctx.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, dx, dy, dw, dh);
+              ctx.save();
+              ctx.fillStyle = '#0d0f12';
+              if (lay === 'split-lr') ctx.fillRect(cw / 2 - 2, 0, 4, ch);
+              else ctx.fillRect(0, ch / 2 - 2, cw, 4);
+              ctx.restore();
+            } else {
+              const drawW = Math.round((cw * (ov.scale || 48)) / 100);
+              const drawH = Math.round(drawW * ((v.videoHeight || 720) / (v.videoWidth || 1280)));
+              const bx = (cw * (ov.x ?? 50)) / 100 - drawW / 2;
+              const by = (ch * (ov.y ?? 78)) / 100 - drawH / 2;
 
-    // 3. T1 Text / Subtitles
-    state.textClips.forEach((tc) => {
-      if (t >= tc.start && t <= tc.end) {
-        const box = drawTextItemOnContext(ctx, tc, cw, ch, t);
-        if (box) {
-          activeHitboxes.push({ type: 'text', id: tc.id, box });
-          if (state.selected?.type === 'text' && state.selected.id === tc.id) {
-            ctx.save(); ctx.strokeStyle = '#e5a00d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
-            ctx.strokeRect(box.x - 4, box.y - 4, box.w + 8, box.h + 8); ctx.restore();
+              if (ov.chromaEnabled !== false) {
+                const pw = Math.min(360, drawW);
+                const ph = Math.max(20, Math.round(pw * (drawH / drawW)));
+                fxCanvas.width = pw; fxCanvas.height = ph;
+                fxCtx.drawImage(v, 0, 0, pw, ph);
+                const frame = fxCtx.getImageData(0, 0, pw, ph);
+                const data = frame.data;
+                const key = hexToRgb(ov.keyColor || '#00ff00');
+                const simDist = (Number(ov.similarity ?? 0.28)) * 442;
+                const blendDist = (Number(ov.blend ?? 0.12)) * 442;
+                for (let i = 0; i < data.length; i += 4) {
+                  const dist = Math.hypot(data[i] - key.r, data[i + 1] - key.g, data[i + 2] - key.b);
+                  if (dist < simDist) data[i + 3] = 0;
+                  else if (blendDist > 1 && dist < simDist + blendDist) data[i + 3] = Math.round(((dist - simDist) / blendDist) * 255);
+                }
+                fxCtx.putImageData(frame, 0, 0);
+                ctx.drawImage(fxCanvas, 0, 0, pw, ph, bx, by, drawW, drawH);
+              } else {
+                ctx.drawImage(v, bx, by, drawW, drawH);
+              }
+              if (state.selected?.type === 'overlay' && state.selected.id === ov.id) {
+                ctx.save(); ctx.strokeStyle = '#e5a00d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+                ctx.strokeRect(bx - 3, by - 3, drawW + 6, drawH + 6); ctx.restore();
+              }
+              activeHitboxes.push({ type: 'overlay', id: ov.id, box: { x: bx, y: by, w: drawW, h: drawH } });
+            }
           }
         }
-      }
-    });
+      });
+    }
+
+    // 3. T1 Text / Subtitles (respects track visibility toggle)
+    if (state.tracks.text?.visible !== false) {
+      state.textClips.forEach((tc) => {
+        if (t >= tc.start && t <= tc.end) {
+          const box = drawTextItemOnContext(ctx, tc, cw, ch, t);
+          if (box) {
+            activeHitboxes.push({ type: 'text', id: tc.id, box });
+            if (state.selected?.type === 'text' && state.selected.id === tc.id) {
+              ctx.save(); ctx.strokeStyle = '#e5a00d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+              ctx.strokeRect(box.x - 4, box.y - 4, box.w + 8, box.h + 8); ctx.restore();
+            }
+          }
+        }
+      });
+    }
 
     ctx.restore();
+
+    // 4. Live RGB Histogram Scope update (throttled to ~12fps during playback, instant while scrubbing)
+    const nowTs = performance.now();
+    if (window.MYM_PRO && dom.colorScopeCanvas && (!state.playing || nowTs - scopeLastTs > 85)) {
+      scopeLastTs = nowTs;
+      window.MYM_PRO.renderRgbHistogram(dom.previewCanvas, dom.colorScopeCanvas);
+    }
   }
 
-  // --- Playback Engine ---
+  // --- Playback Engine (with Premiere J/K/L Shuttle & Live VU Meter) ---
   let rafId = null;
   let lastFrameTs = 0;
+
+  function updateShuttleBadge() {
+    if (!dom.shuttleBadge) return;
+    if (!state.playing || state.shuttleRate === 1) {
+      dom.shuttleBadge.hidden = true;
+    } else {
+      dom.shuttleBadge.hidden = false;
+      dom.shuttleBadge.textContent = state.shuttleRate < 0 ? `« ${Math.abs(state.shuttleRate)}x` : `» ${state.shuttleRate}x`;
+    }
+  }
+
+  function updateVuMeter(levelL, levelR) {
+    if (dom.vuBarL) dom.vuBarL.style.width = `${Math.max(0, Math.min(100, Math.round(levelL * 100)))}%`;
+    if (dom.vuBarR) dom.vuBarR.style.width = `${Math.max(0, Math.min(100, Math.round(levelR * 100)))}%`;
+  }
 
   function seekTo(timeSec) {
     const total = getTotalDuration();
@@ -1801,6 +2194,9 @@
   function syncMediaElementsToPlayhead(forceSeek = false) {
     const t = state.playhead;
     const layout = getVideoTimelineLayout();
+    const rate = state.shuttleRate || 1;
+    let vuEnergyL = 0;
+    let vuEnergyR = 0;
 
     for (const item of layout) {
       const v = videoPool.get(item.clip.id);
@@ -1816,10 +2212,17 @@
         const speed = clip.speed || 1;
         const offsetSrc = (t - item.start) * speed;
         const targetSrc = clip.reverse ? Math.max(clip.inPoint, clip.outPoint - offsetSrc) : Math.min(clip.outPoint, clip.inPoint + offsetSrc);
-        v.playbackRate = Math.max(0.25, Math.min(4, speed));
-        v.muted = Boolean(clip.mute) || Boolean(clip.reverse) || state.masterVolume === 0;
+        const effRate = Math.max(0.25, Math.min(4, speed * Math.abs(rate)));
+        v.playbackRate = effRate;
+        const isAudible = !clip.mute && !clip.reverse && rate > 0 && state.masterVolume > 0 && state.tracks.video?.visible !== false;
+        v.muted = !isAudible;
         v.volume = Math.max(0, Math.min(1, (clip.volume ?? 1) * state.masterVolume));
-        if (clip.reverse) {
+        if (state.playing && isAudible) {
+          const pulse = 0.45 + 0.35 * Math.abs(Math.sin(t * 14 + 0.7));
+          vuEnergyL = Math.max(vuEnergyL, v.volume * pulse);
+          vuEnergyR = Math.max(vuEnergyR, v.volume * (0.45 + 0.35 * Math.abs(Math.cos(t * 11))));
+        }
+        if (clip.reverse || rate < 0) {
           if (!v.paused) v.pause();
           try { v.currentTime = Math.max(0, targetSrc); } catch (_) {}
         } else {
@@ -1838,13 +2241,13 @@
       if (ov.type !== 'chroma') continue;
       const v = chromaVideoPool.get(ov.id);
       if (!v) continue;
-      if (t >= ov.start && t < ov.end) {
+      if (t >= ov.start && t < ov.end && state.tracks.overlay?.visible !== false) {
         const target = (ov.inPoint || 0) + (t - ov.start);
-        v.muted = Boolean(ov.mute) || state.masterVolume === 0;
+        v.muted = Boolean(ov.mute) || rate < 0 || state.masterVolume === 0;
         v.volume = Math.max(0, Math.min(1, (ov.volume ?? 0.8) * state.masterVolume));
         if (forceSeek || Math.abs(v.currentTime - target) > 0.25) { try { v.currentTime = Math.min(v.duration || target, Math.max(0, target)); } catch (_) {} }
-        if (state.playing && v.paused) v.play().catch(() => {});
-        else if (!state.playing && !v.paused) v.pause();
+        if (state.playing && rate > 0 && v.paused) v.play().catch(() => {});
+        else if ((!state.playing || rate < 0) && !v.paused) v.pause();
       } else if (!v.paused) {
         v.pause();
       }
@@ -1855,37 +2258,56 @@
       if (!a) continue;
       const clipDur = Math.max(0.1, ac.outPoint - ac.inPoint);
       const acStart = ac.startTime || 0;
+      const trkMuted = isAudioTrackEffectiveMuted(ac.track || 1);
       if (t >= acStart && t < acStart + clipDur) {
         const localT = t - acStart;
         const targetSrc = ac.inPoint + localT;
         let fadeMult = 1;
         if (ac.fadeIn > 0.01 && localT < ac.fadeIn) fadeMult = Math.min(fadeMult, localT / ac.fadeIn);
         if (ac.fadeOut > 0.01 && clipDur - localT < ac.fadeOut) fadeMult = Math.min(fadeMult, (clipDur - localT) / ac.fadeOut);
-        a.muted = Boolean(ac.mute) || state.masterVolume === 0;
+        const isAudible = !ac.mute && !trkMuted && rate > 0 && state.masterVolume > 0;
+        a.muted = !isAudible;
+        a.playbackRate = Math.max(0.25, Math.min(4, Math.abs(rate)));
         a.volume = Math.max(0, Math.min(1, (ac.volume ?? 0.8) * state.masterVolume * Math.max(0, fadeMult)));
+        if (state.playing && isAudible) {
+          const panNorm = Math.max(-1, Math.min(1, (ac.pan || 0) / 100));
+          const pL = panNorm > 0 ? 1 - panNorm * 0.85 : 1;
+          const pR = panNorm < 0 ? 1 + panNorm * 0.85 : 1;
+          const wv = 0.5 + 0.42 * Math.abs(Math.sin(t * 17 + acStart));
+          vuEnergyL = Math.max(vuEnergyL, a.volume * pL * wv);
+          vuEnergyR = Math.max(vuEnergyR, a.volume * pR * wv);
+        }
         if (forceSeek || Math.abs(a.currentTime - targetSrc) > 0.25) { try { a.currentTime = Math.min(a.duration || targetSrc, Math.max(0, targetSrc)); } catch (_) {} }
-        if (state.playing && a.paused) a.play().catch(() => {});
-        else if (!state.playing && !a.paused) a.pause();
+        if (state.playing && rate > 0 && a.paused) a.play().catch(() => {});
+        else if ((!state.playing || rate < 0) && !a.paused) a.pause();
       } else if (!a.paused) {
         a.pause();
       }
     }
+
+    updateVuMeter(state.playing ? vuEnergyL : 0, state.playing ? vuEnergyR : 0);
   }
 
-  function startPlayback() {
+  function startPlayback(rate = 1) {
     const total = getTotalDuration();
     if (total <= 0) return showToast('Timeline မှာ ဗီဒီယို မရှိသေးပါ');
-    if (state.playhead >= total - 0.04) state.playhead = 0;
+    state.shuttleRate = rate;
+    if (rate > 0 && state.playhead >= total - 0.04) state.playhead = 0;
+    if (rate < 0 && state.playhead <= 0.04) state.playhead = total;
     state.playing = true;
     dom.btnPlayPause.textContent = '⏸';
+    updateShuttleBadge();
     lastFrameTs = performance.now();
     syncMediaElementsToPlayhead(true);
-    rafId = requestAnimationFrame(playbackLoop);
+    if (!rafId) rafId = requestAnimationFrame(playbackLoop);
   }
 
   function pausePlayback() {
     state.playing = false;
+    state.shuttleRate = 1;
     dom.btnPlayPause.textContent = '▶';
+    updateShuttleBadge();
+    updateVuMeter(0, 0);
     if (rafId) cancelAnimationFrame(rafId);
     rafId = null;
     for (const v of videoPool.values()) v.pause();
@@ -1894,14 +2316,35 @@
     renderPreviewFrame();
   }
 
+  function shuttleJKL(key) {
+    if (key === 'k') {
+      pausePlayback();
+      return;
+    }
+    if (key === 'l') {
+      const next = !state.playing || state.shuttleRate < 0 ? 1 : state.shuttleRate === 1 ? 2 : 4;
+      startPlayback(next);
+    } else if (key === 'j') {
+      const next = !state.playing || state.shuttleRate > 0 ? -1 : -2;
+      startPlayback(next);
+    }
+  }
+
   function playbackLoop(now) {
     if (!state.playing) return;
     const dt = Math.min(0.1, (now - lastFrameTs) / 1000);
     lastFrameTs = now;
     const total = getTotalDuration();
-    state.playhead += dt;
-    if (state.playhead >= total) {
+    state.playhead += dt * (state.shuttleRate || 1);
+    if (state.playhead >= total && state.shuttleRate > 0) {
       state.playhead = total;
+      pausePlayback();
+      updatePlayheadUI();
+      renderPreviewFrame();
+      return;
+    }
+    if (state.playhead <= 0 && state.shuttleRate < 0) {
+      state.playhead = 0;
       pausePlayback();
       updatePlayheadUI();
       renderPreviewFrame();
@@ -1924,15 +2367,20 @@
     state.mediaLibrary.forEach((m) => {
       const row = document.createElement('div');
       row.className = 'media-item';
+      const proxyBtnHtml = m.type === 'video' && isDesktop
+        ? `<button class="media-add-btn prx" title="${m.proxyUrl ? '720p Proxy Ready' : 'Generate 720p Proxy for 4K Smooth Edit'}">${m.proxyUrl ? '✓P' : 'P'}</button>`
+        : '';
       const gsBtnHtml = m.type === 'video' ? `<button class="media-add-btn gs" title="Add as Green Screen / Split (O1)">O1</button>` : '';
       const addTitle = m.type === 'image' ? 'Add Logo/Image (O1)' : m.type === 'audio' ? 'Add Audio (A1)' : 'Add Video (V1)';
+      const proxyTag = m.proxyUrl ? ' <span class="proxy-pill">720p Proxy</span>' : '';
       row.innerHTML = `
         <div class="media-thumb">${m.thumbnail ? `<img src="${m.thumbnail}" alt="">` : (m.type === 'audio' ? '♫' : m.type === 'image' ? '🖼' : '🎬')}</div>
         <div class="media-info">
           <div class="media-name" title="${escapeHtml(m.fileName)}">${escapeHtml(m.fileName)}</div>
-          <div class="media-meta">${m.type.toUpperCase()} • ${m.type === 'image' ? `${m.width}×${m.height}` : formatTime(m.duration)}</div>
+          <div class="media-meta">${m.type.toUpperCase()} • ${m.type === 'image' ? `${m.width}×${m.height}` : formatTime(m.duration)}${proxyTag}</div>
         </div>
         <div class="media-item-actions">
+          ${proxyBtnHtml}
           ${gsBtnHtml}
           <button class="media-add-btn main-add" title="${addTitle}">+</button>
         </div>
@@ -1940,14 +2388,17 @@
       row.querySelector('.main-add').addEventListener('click', (e) => { e.stopPropagation(); addMediaToTimeline(m.id); });
       const gsBtn = row.querySelector('.gs');
       if (gsBtn) gsBtn.addEventListener('click', (e) => { e.stopPropagation(); addChromaOverlay(m.id, 'pip', true); });
+      const prxBtn = row.querySelector('.prx');
+      if (prxBtn) prxBtn.addEventListener('click', (e) => { e.stopPropagation(); generateProxyForMedia(m.id); });
       row.addEventListener('dblclick', () => addMediaToTimeline(m.id));
       dom.mediaList.appendChild(row);
     });
   }
 
   function renderFilterAndTransitionGrids() {
+    const colorTarget = getColorTarget();
     const vc = getSelectedVideoClip();
-    const activePreset = vc ? (vc.filter?.preset || 'none') : null;
+    const activePreset = colorTarget ? (colorTarget.item.filter?.preset || 'none') : null;
     const activeTrans = vc ? (vc.transition?.type || 'none') : null;
 
     [dom.leftFilterGrid, dom.inspFilterGrid].forEach((container) => {
@@ -1957,11 +2408,11 @@
         btn.className = `preset-btn${activePreset === p.id ? ' active' : ''}`;
         btn.innerHTML = `<span class="preset-swatch" style="background:${p.swatch}"></span><span>${p.name}</span>`;
         btn.addEventListener('click', () => {
-          const clip = getSelectedVideoClip();
-          if (!clip) return showToast('Timeline (V1) ပေါ်က ဗီဒီယိုတစ်ခုကို အရင်ရွေးပါ');
+          const target = getColorTarget();
+          if (!target) return showToast('Timeline (V1) ဗီဒီယို သို့မဟုတ် Adjustment Layer တစ်ခုကို အရင်ရွေးပါ');
           pushHistory();
-          clip.filter = clip.filter || createDefaultFilter();
-          clip.filter.preset = p.id;
+          target.item.filter = target.item.filter || createDefaultFilter();
+          target.item.filter.preset = p.id;
           renderFilterAndTransitionGrids();
           renderPreviewFrame();
         });
@@ -1998,10 +2449,14 @@
 
   function renderInspector() {
     const vc = getSelectedVideoClip();
+    const colorTarget = getColorTarget();
     dom.inspVideoEmpty.hidden = Boolean(vc);
     dom.inspVideoControls.hidden = !vc;
-    dom.inspColorEmpty.hidden = Boolean(vc);
-    dom.inspColorControls.hidden = !vc;
+    dom.inspColorEmpty.hidden = Boolean(colorTarget);
+    dom.inspColorControls.hidden = !colorTarget;
+    if (dom.colorTargetLabel) {
+      dom.colorTargetLabel.textContent = colorTarget ? colorTarget.label : 'No Target';
+    }
 
     if (vc) {
       dom.inspClipName.textContent = vc.name;
@@ -2051,12 +2506,22 @@
       dom.inpClipNr.value = vc.noiseReduction || 'none';
       dom.inpClipVfx.value = vc.voiceEffect || 'none';
       dom.inpClipEq.value = vc.audioEq || 'none';
+    }
 
-      const f = vc.filter || createDefaultFilter();
+    if (colorTarget) {
+      const f = colorTarget.item.filter || createDefaultFilter();
+      const exp = Number(f.exposure || 0);
+      dom.inpExposure.value = Math.round(exp * 100); dom.valExposure.textContent = exp.toFixed(2);
       dom.inpBrightness.value = f.brightness || 0; dom.valBrightness.textContent = String(f.brightness || 0);
       dom.inpContrast.value = f.contrast || 0; dom.valContrast.textContent = String(f.contrast || 0);
+      dom.inpHighlights.value = f.highlights || 0; dom.valHighlights.textContent = String(f.highlights || 0);
+      dom.inpShadows.value = f.shadows || 0; dom.valShadows.textContent = String(f.shadows || 0);
+      dom.inpTemperature.value = f.temperature || 0; dom.valTemperature.textContent = String(f.temperature || 0);
+      dom.inpTint.value = f.tint || 0; dom.valTint.textContent = String(f.tint || 0);
       dom.inpSaturation.value = f.saturation ?? 100; dom.valSaturation.textContent = `${f.saturation ?? 100}%`;
       dom.inpGamma.value = f.gamma ?? 1; dom.valGamma.textContent = Number(f.gamma ?? 1).toFixed(2);
+      dom.lutFileName.textContent = f.lutName ? `LUT: ${f.lutName}` : 'None (Built-in Grading)';
+      dom.btnClearLut.hidden = !f.lutName;
     }
     renderFilterAndTransitionGrids();
 
@@ -2065,20 +2530,24 @@
     dom.inspOvEmpty.hidden = Boolean(ov);
     dom.inspOvControls.hidden = !ov;
     if (ov) {
-      dom.inspOvTypeBadge.textContent = ov.type.toUpperCase();
+      dom.inspOvTypeBadge.textContent = ov.type === 'adjustment' ? 'ADJ LAYER' : ov.type.toUpperCase();
       dom.inspOvName.textContent = ov.name;
       dom.inpOvStart.value = ov.start.toFixed(2);
       dom.inpOvEnd.value = ov.end.toFixed(2);
       dom.inpOvX.value = Math.round(ov.x ?? 50); dom.valOvX.textContent = `${Math.round(ov.x ?? 50)}%`;
       dom.inpOvY.value = Math.round(ov.y ?? 50); dom.valOvY.textContent = `${Math.round(ov.y ?? 50)}%`;
-      dom.ovSecPos.hidden = ov.type === 'chroma' && (ov.layout === 'split-lr' || ov.layout === 'split-tb');
+      dom.ovSecPos.hidden = ov.type === 'adjustment' || (ov.type === 'chroma' && (ov.layout === 'split-lr' || ov.layout === 'split-tb'));
 
+      dom.ovSecAdjustment.hidden = ov.type !== 'adjustment';
       dom.ovSecCallout.hidden = ov.type !== 'callout';
       dom.ovSecBlur.hidden = ov.type !== 'blur';
       dom.ovSecImage.hidden = ov.type !== 'image';
       dom.ovSecChroma.hidden = ov.type !== 'chroma';
 
-      if (ov.type === 'callout') {
+      if (ov.type === 'adjustment') {
+        const afx = ov.fx || {};
+        $$('#adj-fx-toggles .chip').forEach((ch) => ch.classList.toggle('active', Boolean(afx[ch.dataset.adjFx])));
+      } else if (ov.type === 'callout') {
         dom.inpOvShape.value = ov.shape || 'arrow';
         dom.inpOvCcolor.value = ov.color || '#e5a00d';
         dom.inpOvCsize.value = ov.size || 18; dom.valOvCsize.textContent = `${ov.size || 18}%`;
@@ -2127,7 +2596,7 @@
       dom.inpTextFadeOut.value = tc.fadeOut ?? 0;
     }
 
-    // Audio Inspector (A1 / A2)
+    // Pro Audio Mixer Inspector (A1 / A2)
     const ac = getSelectedAudioClip();
     dom.inspAudioEmpty.hidden = Boolean(ac);
     dom.inspAudioControls.hidden = !ac;
@@ -2142,6 +2611,13 @@
       dom.valAudioVol.textContent = ac.mute ? 'Muted' : `${volPct}%`;
       dom.btnAudioMute.textContent = ac.mute ? '🔇' : '🔊';
       dom.btnAudioMute.classList.toggle('active-toggle', Boolean(ac.mute));
+      const pan = Math.round(ac.pan || 0);
+      dom.inpAudioPan.value = pan;
+      dom.valAudioPan.textContent = pan === 0 ? 'C' : pan < 0 ? `L${Math.abs(pan)}` : `R${pan}`;
+      const eq3 = ac.eq3 || { bass: 0, mid: 0, treble: 0 };
+      dom.inpEqBass.value = eq3.bass || 0; dom.valEqBass.textContent = `${eq3.bass > 0 ? '+' : ''}${eq3.bass || 0}dB`;
+      dom.inpEqMid.value = eq3.mid || 0; dom.valEqMid.textContent = `${eq3.mid > 0 ? '+' : ''}${eq3.mid || 0}dB`;
+      dom.inpEqTreble.value = eq3.treble || 0; dom.valEqTreble.textContent = `${eq3.treble > 0 ? '+' : ''}${eq3.treble || 0}dB`;
       dom.inpAudioDuck.checked = Boolean(ac.autoDuck);
       dom.inpAudioNr.value = ac.noiseReduction || 'none';
       dom.inpAudioVfx.value = ac.voiceEffect || 'none';
@@ -2223,12 +2699,88 @@
     });
   }
 
+  function renderTrackHeaderStates() {
+    const laneMap = {
+      text: dom.trackText,
+      overlay: dom.trackOverlay,
+      video: dom.trackVideo,
+      audio1: dom.trackAudio1,
+      audio2: dom.trackAudio2
+    };
+    Object.entries(state.tracks).forEach(([tid, cfg]) => {
+      const lane = laneMap[tid];
+      if (lane) {
+        lane.classList.toggle('track-locked', Boolean(cfg.locked));
+        const muted = tid === 'audio1' ? isAudioTrackEffectiveMuted(1) : tid === 'audio2' ? isAudioTrackEffectiveMuted(2) : cfg.visible === false;
+        lane.classList.toggle('track-muted', Boolean(muted));
+      }
+      $$(`.trk-btn[data-trk="${tid}"]`).forEach((btn) => {
+        const act = btn.dataset.trkAct;
+        if (act === 'lock') {
+          btn.textContent = cfg.locked ? '🔒' : '🔓';
+          btn.classList.toggle('active-lock', Boolean(cfg.locked));
+        } else if (act === 'vis') {
+          btn.classList.toggle('active-hidden', cfg.visible === false);
+        } else if (act === 'mute') {
+          btn.classList.toggle('active-mute', Boolean(cfg.mute));
+        } else if (act === 'solo') {
+          btn.classList.toggle('active-solo', Boolean(cfg.solo));
+        }
+      });
+    });
+  }
+
+  function renderWorkAreaAndMarkers() {
+    const pps = state.zoom;
+    const total = getTotalDuration();
+    const hasIO = state.workIn !== null || state.workOut !== null;
+    if (dom.btnTlClearIo) dom.btnTlClearIo.hidden = !hasIO;
+
+    if (dom.workAreaBar) {
+      if (hasIO) {
+        const s = state.workIn ?? 0;
+        const e = state.workOut ?? Math.max(s + 0.5, total);
+        dom.workAreaBar.hidden = false;
+        dom.workAreaBar.style.left = `${s * pps}px`;
+        dom.workAreaBar.style.width = `${Math.max(8, (e - s) * pps)}px`;
+        if (dom.workAreaReadout) {
+          dom.workAreaReadout.hidden = false;
+          dom.workAreaReadout.textContent = `[${formatTime(s)}–${formatTime(e)}]`;
+        }
+      } else {
+        dom.workAreaBar.hidden = true;
+        if (dom.workAreaReadout) dom.workAreaReadout.hidden = true;
+      }
+    }
+
+    if (dom.rulerMarkers) {
+      dom.rulerMarkers.innerHTML = '';
+      state.markers.forEach((mk) => {
+        const pin = document.createElement('div');
+        pin.className = 'marker-pin';
+        pin.style.left = `${mk.time * pps}px`;
+        pin.title = `${mk.label} @ ${formatTime(mk.time)} (Click to jump, Right-click to delete)`;
+        pin.addEventListener('click', (ev) => { ev.stopPropagation(); seekTo(mk.time); });
+        pin.addEventListener('contextmenu', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          pushHistory();
+          state.markers = state.markers.filter((m) => m.id !== mk.id);
+          renderTimeline();
+        });
+        dom.rulerMarkers.appendChild(pin);
+      });
+    }
+  }
+
   function renderTimeline() {
     const pps = state.zoom;
     const totalDur = Math.max(20, getTotalDuration() + 8);
     const widthPx = Math.max(dom.timelineScroll.clientWidth, Math.ceil(totalDur * pps));
     dom.timelineCanvas.style.width = `${widthPx}px`;
     renderRuler(widthPx);
+    renderWorkAreaAndMarkers();
+    renderTrackHeaderStates();
 
     // V1
     dom.trackVideo.innerHTML = '';
@@ -2256,6 +2808,7 @@
       meta.className = 'tl-clip-meta';
       const tags = [`${duration.toFixed(1)}s`];
       if (clip.kenBurns?.enabled) tags.push('KF');
+      if (clip.filter?.lutName) tags.push('LUT');
       if (clip.isFreezeFrame) tags.push('❄');
       if (clip.reverse) tags.push('REV');
       if (Math.abs((clip.speed || 1) - 1) > 0.01) tags.push(`${clip.speed}x`);
@@ -2269,11 +2822,19 @@
 
       el.addEventListener('pointerdown', (e) => {
         if (e.target.classList.contains('trim-handle')) return;
+        if (state.toolMode === 'razor') {
+          e.stopPropagation();
+          const rect = dom.trackVideo.getBoundingClientRect();
+          const clickSec = Math.max(0, (e.clientX - rect.left) / state.zoom);
+          seekTo(clickSec);
+          splitVideoAtTime(clickSec);
+          return;
+        }
         state.selected = { type: 'video', id: clip.id };
         switchInspectorTab('video');
         renderTimeline(); renderInspector();
 
-        if (state.videoClips.length > 1) {
+        if (!isTrackLocked('video') && state.videoClips.length > 1) {
           const startX = e.clientX;
           let moved = false;
           const onMove = (ev) => { if (!moved && Math.abs(ev.clientX - startX) > 14) { moved = true; el.classList.add('dragging-reorder'); } };
@@ -2304,10 +2865,11 @@
       });
 
       attachTrimDrag(hLeft, (dtSec) => {
-        if (clip.isFreezeFrame) return;
+        if (isTrackLocked('video') || clip.isFreezeFrame) return;
         clip.inPoint = Number(Math.max(0, Math.min(clip.outPoint - 0.15, clip.inPoint + dtSec * (clip.speed || 1))).toFixed(3));
       });
       attachTrimDrag(hRight, (dtSec) => {
+        if (isTrackLocked('video')) return;
         if (clip.isFreezeFrame) { clip.freezeDuration = Number(Math.max(0.3, Math.min(30, clip.freezeDuration + dtSec)).toFixed(2)); return; }
         clip.outPoint = Number(Math.max(clip.inPoint + 0.15, Math.min(clip.duration, clip.outPoint + dtSec * (clip.speed || 1))).toFixed(3));
       });
@@ -2322,30 +2884,34 @@
       }
     });
 
-    // O1
+    // O1 (Adjustment Layer, Blur, Callout, Image, Chroma)
     dom.trackOverlay.innerHTML = '';
     state.overlayClips.forEach((ov) => {
       const dur = Math.max(0.2, ov.end - ov.start);
       const el = document.createElement('div');
-      el.className = `tl-clip tl-clip-overlay${state.selected?.type === 'overlay' && state.selected.id === ov.id ? ' selected' : ''}`;
+      const adjClass = ov.type === 'adjustment' ? ' clip-overlay clip-adjustment' : '';
+      el.className = `tl-clip tl-clip-overlay${adjClass}${state.selected?.type === 'overlay' && state.selected.id === ov.id ? ' selected' : ''}`;
       el.style.left = `${ov.start * pps}px`;
       el.style.width = `${Math.max(26, dur * pps)}px`;
-      const icon = ov.type === 'callout' ? '➔' : ov.type === 'blur' ? '◫' : ov.type === 'image' ? '🖼' : (ov.layout?.startsWith('split') ? '◧' : '🟩');
-      el.innerHTML = `<div class="tl-clip-title">${icon} ${escapeHtml(ov.name)}</div><div class="tl-clip-meta">${dur.toFixed(1)}s</div><div class="trim-handle left"></div><div class="trim-handle right"></div>`;
+      const icon = ov.type === 'adjustment' ? '🎨' : ov.type === 'callout' ? '➔' : ov.type === 'blur' ? '◫' : ov.type === 'image' ? '🖼' : (ov.layout?.startsWith('split') ? '◧' : '🟩');
+      const lutTag = ov.type === 'adjustment' && ov.filter?.lutName ? ' • LUT' : '';
+      el.innerHTML = `<div class="tl-clip-title">${icon} ${escapeHtml(ov.name)}</div><div class="tl-clip-meta">${dur.toFixed(1)}s${lutTag}</div><div class="trim-handle left"></div><div class="trim-handle right"></div>`;
 
       el.addEventListener('pointerdown', (e) => {
         if (e.target.classList.contains('trim-handle')) return;
         state.selected = { type: 'overlay', id: ov.id };
-        switchInspectorTab('overlay');
+        switchInspectorTab(ov.type === 'adjustment' ? 'color' : 'overlay');
         renderTimeline(); renderInspector();
-        startHorizontalMoveDrag(e, (dtSec, orig) => {
-          const snapped = snapTime(orig.start + dtSec, ov.id);
-          ov.start = Number(snapped.toFixed(2));
-          ov.end = Number((snapped + (orig.end - orig.start)).toFixed(2));
-        }, { start: ov.start, end: ov.end });
+        if (!isTrackLocked('overlay')) {
+          startHorizontalMoveDrag(e, (dtSec, orig) => {
+            const snapped = snapTime(orig.start + dtSec, ov.id);
+            ov.start = Number(snapped.toFixed(2));
+            ov.end = Number((snapped + (orig.end - orig.start)).toFixed(2));
+          }, { start: ov.start, end: ov.end });
+        }
       });
-      attachTrimDrag(el.querySelector('.trim-handle.left'), (dtSec) => { ov.start = Number(Math.max(0, Math.min(ov.end - 0.2, ov.start + dtSec)).toFixed(2)); });
-      attachTrimDrag(el.querySelector('.trim-handle.right'), (dtSec) => { ov.end = Number(Math.max(ov.start + 0.2, ov.end + dtSec).toFixed(2)); });
+      attachTrimDrag(el.querySelector('.trim-handle.left'), (dtSec) => { if (!isTrackLocked('overlay')) ov.start = Number(Math.max(0, Math.min(ov.end - 0.2, ov.start + dtSec)).toFixed(2)); });
+      attachTrimDrag(el.querySelector('.trim-handle.right'), (dtSec) => { if (!isTrackLocked('overlay')) ov.end = Number(Math.max(ov.start + 0.2, ov.end + dtSec).toFixed(2)); });
       dom.trackOverlay.appendChild(el);
     });
 
@@ -2363,14 +2929,16 @@
         state.selected = { type: 'text', id: tc.id };
         switchInspectorTab('text');
         renderTimeline(); renderInspector();
-        startHorizontalMoveDrag(e, (dtSec, orig) => {
-          const snapped = snapTime(orig.start + dtSec, tc.id);
-          tc.start = Number(snapped.toFixed(2));
-          tc.end = Number((snapped + (orig.end - orig.start)).toFixed(2));
-        }, { start: tc.start, end: tc.end });
+        if (!isTrackLocked('text')) {
+          startHorizontalMoveDrag(e, (dtSec, orig) => {
+            const snapped = snapTime(orig.start + dtSec, tc.id);
+            tc.start = Number(snapped.toFixed(2));
+            tc.end = Number((snapped + (orig.end - orig.start)).toFixed(2));
+          }, { start: tc.start, end: tc.end });
+        }
       });
-      attachTrimDrag(el.querySelector('.trim-handle.left'), (dtSec) => { tc.start = Number(Math.max(0, Math.min(tc.end - 0.2, tc.start + dtSec)).toFixed(2)); });
-      attachTrimDrag(el.querySelector('.trim-handle.right'), (dtSec) => { tc.end = Number(Math.max(tc.start + 0.2, tc.end + dtSec).toFixed(2)); });
+      attachTrimDrag(el.querySelector('.trim-handle.left'), (dtSec) => { if (!isTrackLocked('text')) tc.start = Number(Math.max(0, Math.min(tc.end - 0.2, tc.start + dtSec)).toFixed(2)); });
+      attachTrimDrag(el.querySelector('.trim-handle.right'), (dtSec) => { if (!isTrackLocked('text')) tc.end = Number(Math.max(tc.start + 0.2, tc.end + dtSec).toFixed(2)); });
       dom.trackText.appendChild(el);
     });
 
@@ -2497,47 +3065,51 @@
   function buildExportPngOverlays(outW, outH) {
     const out = [];
     // 1. Callouts / Stickers from O1
-    for (const ov of state.overlayClips) {
-      if (ov.type === 'callout' && ov.end > ov.start) {
-        out.push({
-          pngBase64: renderCalloutToPngBase64(ov, outW, outH),
-          start: ov.start,
-          end: ov.end,
-          animation: 'pop',
-          fadeIn: 0.15,
-          fadeOut: 0.15
-        });
+    if (state.tracks.overlay?.visible !== false) {
+      for (const ov of state.overlayClips) {
+        if (ov.type === 'callout' && ov.end > ov.start) {
+          out.push({
+            pngBase64: renderCalloutToPngBase64(ov, outW, outH),
+            start: ov.start,
+            end: ov.end,
+            animation: 'pop',
+            fadeIn: 0.15,
+            fadeOut: 0.15
+          });
+        }
       }
     }
     // 2. Text / Subtitles from T1
-    for (const t of state.textClips) {
-      if (!t.text || !t.text.trim() || t.end <= t.start) continue;
-      if (t.animation === 'typewriter') {
-        const glyphs = splitGraphemes(t.text);
-        const revealDur = Math.min(1.6, (t.end - t.start) * 0.65);
-        const steps = Math.min(glyphs.length, 10);
-        const stepDur = revealDur / Math.max(1, steps);
-        for (let k = 1; k <= steps; k++) {
-          const sliceLen = Math.ceil((glyphs.length * k) / steps);
+    if (state.tracks.text?.visible !== false) {
+      for (const t of state.textClips) {
+        if (!t.text || !t.text.trim() || t.end <= t.start) continue;
+        if (t.animation === 'typewriter') {
+          const glyphs = splitGraphemes(t.text);
+          const revealDur = Math.min(1.6, (t.end - t.start) * 0.65);
+          const steps = Math.min(glyphs.length, 10);
+          const stepDur = revealDur / Math.max(1, steps);
+          for (let k = 1; k <= steps; k++) {
+            const sliceLen = Math.ceil((glyphs.length * k) / steps);
+            out.push({
+              pngBase64: renderTextOverlayToPngBase64(t, outW, outH, glyphs.slice(0, sliceLen).join('')),
+              start: Number((t.start + (k - 1) * stepDur).toFixed(3)),
+              end: Number((k === steps ? t.end : t.start + k * stepDur).toFixed(3)),
+              animation: 'none', fadeIn: 0, fadeOut: k === steps ? (t.fadeOut || 0) : 0
+            });
+          }
+        } else {
           out.push({
-            pngBase64: renderTextOverlayToPngBase64(t, outW, outH, glyphs.slice(0, sliceLen).join('')),
-            start: Number((t.start + (k - 1) * stepDur).toFixed(3)),
-            end: Number((k === steps ? t.end : t.start + k * stepDur).toFixed(3)),
-            animation: 'none', fadeIn: 0, fadeOut: k === steps ? (t.fadeOut || 0) : 0
+            pngBase64: renderTextOverlayToPngBase64(t, outW, outH),
+            start: t.start, end: t.end, animation: t.animation || 'none',
+            fadeIn: t.fadeIn || 0, fadeOut: t.fadeOut || 0
           });
         }
-      } else {
-        out.push({
-          pngBase64: renderTextOverlayToPngBase64(t, outW, outH),
-          start: t.start, end: t.end, animation: t.animation || 'none',
-          fadeIn: t.fadeIn || 0, fadeOut: t.fadeOut || 0
-        });
       }
     }
     return out;
   }
 
-  // --- Export Workflow ---
+  // --- Pro Export Workflow ---
   function openExportModal() {
     if (!state.videoClips.length) return showToast('Export လုပ်ရန် Timeline မှာ ဗီဒီယို အနည်းဆုံး ၁ ခု ထည့်ပါ');
     pausePlayback();
@@ -2546,11 +3118,18 @@
     dom.btnExportStart.disabled = false;
 
     const total = getTotalDuration();
+    const hasWorkArea = state.workIn !== null || state.workOut !== null;
+    if (dom.expRange) {
+      dom.expRange.value = hasWorkArea ? 'workarea' : 'full';
+    }
+    const workTxt = hasWorkArea
+      ? ` • Work Area [${formatTime(state.workIn ?? 0)}–${formatTime(state.workOut ?? total)}]`
+      : '';
     const gpuTxt = state.gpuInfo?.label || 'CPU (libx264)';
     dom.exportSummary.innerHTML = `
-      <div><strong>Project:</strong> ${escapeHtml(state.projectName)} (${state.aspect}, BG: ${state.bgMode === 'blur' ? '9:16 Blur' : 'Black'})</div>
-      <div><strong>Tracks:</strong> ${state.videoClips.length} V1 • ${state.overlayClips.length} O1 FX • ${state.textClips.length} T1 Text • ${state.audioClips.length} A1/A2 Audio</div>
-      <div><strong>Total Duration:</strong> ${formatTime(total)} (${total.toFixed(1)}s)</div>
+      <div><strong>Project:</strong> ${escapeHtml(state.projectName)} (${state.aspect}, BG: ${state.bgMode === 'blur' ? '9:16 Blur' : 'Black'}${state.proxyMode ? ', Export uses Original 4K Source' : ''})</div>
+      <div><strong>Tracks:</strong> ${state.videoClips.length} V1 • ${state.overlayClips.length} O1 FX/Adj • ${state.textClips.length} T1 Text • ${state.audioClips.length} A1/A2 Audio</div>
+      <div><strong>Total Duration:</strong> ${formatTime(total)} (${total.toFixed(1)}s)${workTxt}</div>
       <div><strong>Encoder Detected:</strong> ${isDesktop ? escapeHtml(gpuTxt) : 'Browser MediaRecorder (WebM)'}</div>
     `;
     dom.exportModal.hidden = false;
@@ -2558,11 +3137,18 @@
 
   async function startExportJob() {
     if (state.isExporting) return;
-    const format = dom.expFormat.value;
+    const rawFormat = dom.expFormat.value;
+    const format = rawFormat === 'mp4-hevc' ? 'mp4' : rawFormat;
+    const codec = rawFormat === 'mp4-hevc' ? 'hevc' : 'h264';
     const [outW, outH] = dom.expRes.value.split('x').map(Number);
     const fps = Number(dom.expFps.value);
     const crf = Number(dom.expQuality.value);
+    const bitrateMbps = Number(dom.expBitrate?.value || 0);
     const hwAccel = dom.expHwAccel.value;
+    const useWorkArea = dom.expRange?.value === 'workarea' && (state.workIn !== null || state.workOut !== null);
+    const totalDur = getTotalDuration();
+    const rangeStart = useWorkArea ? (state.workIn ?? 0) : null;
+    const rangeEnd = useWorkArea ? (state.workOut ?? totalDur) : null;
 
     if (isDesktop) {
       const savePath = await api.chooseExportPath(format);
@@ -2580,29 +3166,34 @@
         const videoSpecs = state.videoClips.map((c) => {
           const media = getMediaById(c.mediaId);
           return {
-            filePath: media.filePath,
+            filePath: media.filePath, // Always export original full-res source (even in Proxy mode)
             inPoint: c.inPoint, outPoint: c.outPoint, duration: c.duration, speed: c.speed,
             reverse: Boolean(c.reverse), isFreezeFrame: Boolean(c.isFreezeFrame),
             freezeFrameAt: c.freezeFrameAt, freezeDuration: c.freezeDuration,
             kenBurns: c.kenBurns, fx: c.fx, transition: c.transition,
             rotation: c.rotation, flipH: c.flipH, flipV: c.flipV, crop: c.crop, filter: c.filter,
-            volume: c.volume, mute: c.mute, noiseReduction: c.noiseReduction || 'none',
+            volume: c.volume, mute: c.mute, pan: c.pan || 0, eq3: c.eq3 || null,
+            noiseReduction: c.noiseReduction || 'none',
             voiceEffect: c.voiceEffect || 'none', audioEq: c.audioEq || 'none', hasAudio: media.hasAudio
           };
         });
 
-        const visualOverlaySpecs = state.overlayClips
-          .filter((ov) => ov.type !== 'callout')
-          .map((ov) => {
-            const media = ov.mediaId ? getMediaById(ov.mediaId) : null;
-            return { ...ov, filePath: media ? media.filePath : null, hasAudio: media ? media.hasAudio : false };
-          });
+        const visualOverlaySpecs = state.tracks.overlay?.visible === false
+          ? []
+          : state.overlayClips
+              .filter((ov) => ov.type !== 'callout')
+              .map((ov) => {
+                const media = ov.mediaId ? getMediaById(ov.mediaId) : null;
+                return { ...ov, filePath: media ? media.filePath : null, hasAudio: media ? media.hasAudio : false };
+              });
 
         const audioSpecs = state.audioClips.map((a) => {
           const media = getMediaById(a.mediaId);
+          const trkMuted = isAudioTrackEffectiveMuted(a.track || 1);
           return {
             filePath: media.filePath, startTime: a.startTime, inPoint: a.inPoint, outPoint: a.outPoint,
-            duration: a.duration, volume: a.volume, mute: a.mute, autoDuck: Boolean(a.autoDuck),
+            duration: a.duration, volume: a.volume, mute: Boolean(a.mute || trkMuted), autoDuck: Boolean(a.autoDuck),
+            pan: a.pan || 0, eq3: a.eq3 || null,
             noiseReduction: a.noiseReduction || 'none', voiceEffect: a.voiceEffect || 'none',
             audioEq: a.audioEq || 'none', fadeIn: a.fadeIn, fadeOut: a.fadeOut
           };
@@ -2622,14 +3213,17 @@
             visualOverlays: visualOverlaySpecs,
             audioClips: audioSpecs,
             overlays,
-            output: { filePath: savePath, width: outW, height: outH, fps, format, crf, bgMode: state.bgMode, hwAccel }
+            output: {
+              filePath: savePath, width: outW, height: outH, fps, format, codec, crf,
+              bitrateMbps, rangeStart, rangeEnd, bgMode: state.bgMode, hwAccel
+            }
           });
           state.lastExportPath = result.outputPath;
           dom.exportPctText.textContent = '100%';
           dom.exportProgressBar.style.width = '100%';
           dom.exportDoneMsg.textContent = `ပြီးဆုံးပါပြီ / Exported (${result.encoder || 'libx264'}): ${result.outputPath.split(/[\\/]/).pop()}`;
           dom.exportDoneBox.hidden = false;
-          showToast('ဗီဒီယို ထုတ်ယူပြီးပါပြီ / Video exported successfully!');
+          showToast('ဖိုင် ထုတ်ယူပြီးပါပြီ / Pro Export completed!');
         } finally {
           unsub();
         }
@@ -2855,6 +3449,12 @@
       renderPreviewFrame();
       showToast(state.bgMode === 'blur' ? '9:16 Blur Background: ON' : 'Background: Black');
     });
+    dom.btnProxyMode?.addEventListener('click', () => {
+      state.proxyMode = !state.proxyMode;
+      updateProxyModeBtn();
+      syncMediaPools();
+      showToast(state.proxyMode ? 'Proxy Mode: 720p (4K Smooth Playback)' : 'Proxy Mode: Off (Original Resolution)');
+    });
     dom.langSelect.addEventListener('change', (e) => applyLanguage(e.target.value));
     dom.btnUndo.addEventListener('click', undo);
     dom.btnRedo.addEventListener('click', redo);
@@ -2876,13 +3476,15 @@
     ['dragleave', 'drop'].forEach((ev) => dom.dropzone.addEventListener(ev, (e) => { e.preventDefault(); dom.dropzone.classList.remove('dragover'); }));
     dom.dropzone.addEventListener('drop', (e) => { if (e.dataTransfer?.files.length) ingestBrowserFiles(e.dataTransfer.files); });
 
-    // Callouts, Effects, Split Screen
+    // Callouts, Adjustment Layer, Effects, Split Screen
     $$('#callout-buttons .chip').forEach((ch) => ch.addEventListener('click', () => addCalloutOverlay(ch.dataset.callout)));
+    dom.btnAddAdjustment?.addEventListener('click', addAdjustmentLayer);
     dom.btnAddBlur.addEventListener('click', () => addBlurOverlay('blur'));
     dom.btnAddMosaic.addEventListener('click', () => addBlurOverlay('mosaic'));
     dom.btnAddLogoQuick.addEventListener('click', () => importMediaViaDialog('image', 'logo'));
     dom.btnAddGreenscreenQuick.addEventListener('click', () => importMediaViaDialog('video', 'greenscreen'));
     dom.btnAddSplitQuick.addEventListener('click', () => importMediaViaDialog('video', 'split'));
+    dom.btnOvQuickAdj?.addEventListener('click', addAdjustmentLayer);
     dom.btnOvQuickArrow.addEventListener('click', () => addCalloutOverlay('arrow'));
     dom.btnOvQuickBlur.addEventListener('click', () => addBlurOverlay('blur'));
 
@@ -2898,7 +3500,9 @@
     // Monitor & Transport
     dom.btnSnapshot.addEventListener('click', saveThumbnailSnapshot);
     dom.btnSafeGrid.addEventListener('click', () => { dom.safeGuides.hidden = !dom.safeGuides.hidden; dom.btnSafeGrid.classList.toggle('active-toggle', !dom.safeGuides.hidden); });
-    dom.btnPlayPause.addEventListener('click', () => (state.playing ? pausePlayback() : startPlayback()));
+    dom.btnMarkIn?.addEventListener('click', markInPoint);
+    dom.btnMarkOut?.addEventListener('click', markOutPoint);
+    dom.btnPlayPause.addEventListener('click', () => (state.playing ? pausePlayback() : startPlayback(1)));
     dom.btnJumpStart.addEventListener('click', () => seekTo(0));
     dom.btnJumpEnd.addEventListener('click', () => seekTo(getTotalDuration()));
     dom.btnPrevFrame.addEventListener('click', () => seekTo(state.playhead - 1 / 30));
@@ -2944,16 +3548,40 @@
     dom.rulerCanvas.addEventListener('pointerdown', startScrub);
     dom.playhead.querySelector('.playhead-cap').addEventListener('pointerdown', startScrub);
 
-    // Timeline Toolbar
+    // Track Header Lock / Visibility / Mute / Solo Controls
+    $$('.trk-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tid = btn.dataset.trk;
+        const act = btn.dataset.trkAct;
+        const cfg = state.tracks[tid];
+        if (!cfg) return;
+        pushHistory();
+        if (act === 'lock') cfg.locked = !cfg.locked;
+        else if (act === 'vis') cfg.visible = cfg.visible === false;
+        else if (act === 'mute') cfg.mute = !cfg.mute;
+        else if (act === 'solo') cfg.solo = !cfg.solo;
+        renderTimeline();
+        renderPreviewFrame();
+        syncMediaElementsToPlayhead(false);
+      });
+    });
+
+    // Timeline Toolbar (Premiere Pro Tools)
+    dom.btnToolSelect?.addEventListener('click', () => { setToolMode('select'); showToast('Selection Tool (V)'); });
+    dom.btnToolRazor?.addEventListener('click', () => { setToolMode('razor'); showToast('Razor Cut Tool (C) — V1 ကလစ်ပေါ် နှိပ်ပြီး ဖြတ်နိုင်'); });
     dom.btnTlSplit.addEventListener('click', splitSelectedOrActiveVideo);
     dom.btnTlFreeze.addEventListener('click', insertFreezeFrameAtPlayhead);
     dom.btnTlAddText.addEventListener('click', () => addTextOverlay('subtitle'));
+    dom.btnTlAddAdj?.addEventListener('click', addAdjustmentLayer);
     dom.btnTlAddCallout.addEventListener('click', () => addCalloutOverlay('arrow'));
     dom.btnTlAddBlur.addEventListener('click', () => addBlurOverlay('blur'));
+    dom.btnTlMarker?.addEventListener('click', addTimelineMarker);
     dom.btnTlDup.addEventListener('click', duplicateSelected);
     dom.btnTlMoveLeft.addEventListener('click', () => moveSelectedVideoClip(-1));
     dom.btnTlMoveRight.addEventListener('click', () => moveSelectedVideoClip(1));
+    dom.btnTlRippleDel?.addEventListener('click', rippleDeleteSelected);
     dom.btnTlDelete.addEventListener('click', deleteSelected);
+    dom.btnTlClearIo?.addEventListener('click', clearWorkArea);
     dom.btnTlSnap.addEventListener('click', () => {
       state.snapEnabled = !state.snapEnabled;
       dom.btnTlSnap.classList.toggle('active-toggle', state.snapEnabled);
@@ -3038,15 +3666,54 @@
     dom.inpClipVfx.addEventListener('change', (e) => { const c = getSelectedVideoClip(); if (!c) return; pushHistory(); c.voiceEffect = e.target.value; });
     dom.inpClipEq.addEventListener('change', (e) => { const c = getSelectedVideoClip(); if (!c) return; pushHistory(); c.audioEq = e.target.value; });
 
-    // Color Inspector
-    dom.inpBrightness.addEventListener('input', (e) => { const c = getSelectedVideoClip(); if (!c) return; c.filter.brightness = Number(e.target.value); dom.valBrightness.textContent = e.target.value; renderPreviewFrame(); });
-    dom.inpContrast.addEventListener('input', (e) => { const c = getSelectedVideoClip(); if (!c) return; c.filter.contrast = Number(e.target.value); dom.valContrast.textContent = e.target.value; renderPreviewFrame(); });
-    dom.inpSaturation.addEventListener('input', (e) => { const c = getSelectedVideoClip(); if (!c) return; c.filter.saturation = Number(e.target.value); dom.valSaturation.textContent = `${e.target.value}%`; renderPreviewFrame(); });
-    dom.inpGamma.addEventListener('input', (e) => { const c = getSelectedVideoClip(); if (!c) return; c.filter.gamma = Number(e.target.value); dom.valGamma.textContent = Number(e.target.value).toFixed(2); renderPreviewFrame(); });
-    dom.btnResetColor.addEventListener('click', () => { const c = getSelectedVideoClip(); if (!c) return; pushHistory(); c.filter = createDefaultFilter(); renderInspector(); renderPreviewFrame(); });
-    dom.btnApplyColorAll.addEventListener('click', () => { const c = getSelectedVideoClip(); if (!c) return; pushHistory(); const cl = JSON.stringify(c.filter); state.videoClips.forEach((v) => { v.filter = JSON.parse(cl); }); renderAll(); showToast('ဗီဒီယိုအားလုံးသို့ သုံးပြီးပါပြီ'); });
+    // Lumetri Pro Color Inspector (works for BOTH V1 video clips and O1 Adjustment Layers!)
+    const setColorProp = (prop, val) => {
+      const target = getColorTarget();
+      if (!target) return;
+      target.item.filter = target.item.filter || createDefaultFilter();
+      target.item.filter[prop] = val;
+      renderPreviewFrame();
+    };
+    dom.inpExposure?.addEventListener('input', (e) => { const v = Number(e.target.value) / 100; dom.valExposure.textContent = v.toFixed(2); setColorProp('exposure', v); });
+    dom.inpBrightness.addEventListener('input', (e) => { dom.valBrightness.textContent = e.target.value; setColorProp('brightness', Number(e.target.value)); });
+    dom.inpContrast.addEventListener('input', (e) => { dom.valContrast.textContent = e.target.value; setColorProp('contrast', Number(e.target.value)); });
+    dom.inpHighlights?.addEventListener('input', (e) => { dom.valHighlights.textContent = e.target.value; setColorProp('highlights', Number(e.target.value)); });
+    dom.inpShadows?.addEventListener('input', (e) => { dom.valShadows.textContent = e.target.value; setColorProp('shadows', Number(e.target.value)); });
+    dom.inpTemperature?.addEventListener('input', (e) => { dom.valTemperature.textContent = e.target.value; setColorProp('temperature', Number(e.target.value)); });
+    dom.inpTint?.addEventListener('input', (e) => { dom.valTint.textContent = e.target.value; setColorProp('tint', Number(e.target.value)); });
+    dom.inpSaturation.addEventListener('input', (e) => { dom.valSaturation.textContent = `${e.target.value}%`; setColorProp('saturation', Number(e.target.value)); });
+    dom.inpGamma.addEventListener('input', (e) => { dom.valGamma.textContent = Number(e.target.value).toFixed(2); setColorProp('gamma', Number(e.target.value)); });
+    dom.btnImportLut?.addEventListener('click', importLutFile);
+    dom.browserLutInput?.addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (f) applyLutContent(f.name, await f.text(), null);
+      e.target.value = '';
+    });
+    dom.btnClearLut?.addEventListener('click', () => {
+      const target = getColorTarget();
+      if (!target) return;
+      pushHistory();
+      target.item.filter.lutPath = null;
+      target.item.filter.lutKey = null;
+      target.item.filter.lutName = null;
+      renderAll();
+      showToast('LUT ဖယ်ရှားပြီးပါပြီ');
+    });
+    dom.btnResetColor.addEventListener('click', () => { const target = getColorTarget(); if (!target) return; pushHistory(); target.item.filter = createDefaultFilter(); renderInspector(); renderPreviewFrame(); });
+    dom.btnApplyColorAll.addEventListener('click', () => { const target = getColorTarget(); if (!target) return; pushHistory(); const cl = JSON.stringify(target.item.filter); state.videoClips.forEach((v) => { v.filter = JSON.parse(cl); }); renderAll(); showToast('ဗီဒီယိုအားလုံးသို့ သုံးပြီးပါပြီ'); });
 
-    // Overlay Inspector
+    // Overlay Inspector (including Adjustment Layer)
+    dom.btnAdjOpenColor?.addEventListener('click', () => switchInspectorTab('color'));
+    $$('#adj-fx-toggles .chip').forEach((ch) => {
+      ch.addEventListener('click', () => {
+        const o = getSelectedOverlayClip();
+        if (!o || o.type !== 'adjustment') return;
+        pushHistory();
+        o.fx = o.fx || {};
+        o.fx[ch.dataset.adjFx] = !o.fx[ch.dataset.adjFx];
+        renderInspector(); renderPreviewFrame();
+      });
+    });
     dom.inpOvStart.addEventListener('change', (e) => { const o = getSelectedOverlayClip(); if (!o) return; pushHistory(); o.start = Math.max(0, Math.min(o.end - 0.2, Number(e.target.value) || 0)); renderAll(); });
     dom.inpOvEnd.addEventListener('change', (e) => { const o = getSelectedOverlayClip(); if (!o) return; pushHistory(); o.end = Math.max(o.start + 0.2, Number(e.target.value) || o.start + 1); renderAll(); });
     dom.inpOvX.addEventListener('input', (e) => { const o = getSelectedOverlayClip(); if (!o) return; o.x = Number(e.target.value); dom.valOvX.textContent = `${o.x}%`; renderPreviewFrame(); });
@@ -3103,13 +3770,32 @@
     dom.inpTextFadeIn.addEventListener('change', (e) => { const t = getSelectedTextClip(); if (!t) return; t.fadeIn = Math.max(0, Number(e.target.value) || 0); });
     dom.inpTextFadeOut.addEventListener('change', (e) => { const t = getSelectedTextClip(); if (!t) return; t.fadeOut = Math.max(0, Number(e.target.value) || 0); });
 
-    // Audio Inspector (A1 / A2)
+    // Pro Audio Mixer Inspector (A1 / A2: Pan + 3-Band EQ)
     dom.inpAudioTrack.addEventListener('change', (e) => { const a = getSelectedAudioClip(); if (!a) return; pushHistory(); a.track = Number(e.target.value); renderAll(); });
     dom.inpAudioStart.addEventListener('change', (e) => { const a = getSelectedAudioClip(); if (!a) return; pushHistory(); a.startTime = Math.max(0, Number(e.target.value) || 0); renderAll(); });
     dom.inpAudioIn.addEventListener('change', (e) => { const a = getSelectedAudioClip(); if (!a) return; pushHistory(); a.inPoint = Math.max(0, Math.min(a.outPoint - 0.15, Number(e.target.value) || 0)); renderAll(); });
     dom.inpAudioOut.addEventListener('change', (e) => { const a = getSelectedAudioClip(); if (!a) return; pushHistory(); a.outPoint = Math.max(a.inPoint + 0.15, Math.min(a.duration, Number(e.target.value) || a.duration)); renderAll(); });
     dom.inpAudioVol.addEventListener('input', (e) => { const a = getSelectedAudioClip(); if (!a) return; a.volume = Number(e.target.value) / 100; dom.valAudioVol.textContent = a.mute ? 'Muted' : `${e.target.value}%`; renderTimeline(); syncMediaElementsToPlayhead(false); });
     dom.btnAudioMute.addEventListener('click', () => { const a = getSelectedAudioClip(); if (!a) return; pushHistory(); a.mute = !a.mute; renderAll(); syncMediaElementsToPlayhead(false); });
+    dom.inpAudioPan?.addEventListener('input', (e) => {
+      const a = getSelectedAudioClip(); if (!a) return;
+      a.pan = Number(e.target.value);
+      dom.valAudioPan.textContent = a.pan === 0 ? 'C' : a.pan < 0 ? `L${Math.abs(a.pan)}` : `R${a.pan}`;
+    });
+    [['bass', dom.inpEqBass, dom.valEqBass], ['mid', dom.inpEqMid, dom.valEqMid], ['treble', dom.inpEqTreble, dom.valEqTreble]].forEach(([band, inp, valEl]) => {
+      inp?.addEventListener('input', (e) => {
+        const a = getSelectedAudioClip(); if (!a) return;
+        a.eq3 = a.eq3 || { bass: 0, mid: 0, treble: 0 };
+        a.eq3[band] = Number(e.target.value);
+        valEl.textContent = `${a.eq3[band] > 0 ? '+' : ''}${a.eq3[band]}dB`;
+      });
+    });
+    dom.btnResetEq3?.addEventListener('click', () => {
+      const a = getSelectedAudioClip(); if (!a) return;
+      pushHistory();
+      a.eq3 = { bass: 0, mid: 0, treble: 0 };
+      renderInspector();
+    });
     dom.inpAudioDuck.addEventListener('change', (e) => { const a = getSelectedAudioClip(); if (!a) return; pushHistory(); a.autoDuck = e.target.checked; renderTimeline(); });
     dom.inpAudioNr.addEventListener('change', (e) => { const a = getSelectedAudioClip(); if (!a) return; pushHistory(); a.noiseReduction = e.target.value; });
     dom.inpAudioVfx.addEventListener('change', (e) => { const a = getSelectedAudioClip(); if (!a) return; pushHistory(); a.voiceEffect = e.target.value; renderTimeline(); });
@@ -3117,16 +3803,17 @@
     dom.inpAudioFadeIn.addEventListener('change', (e) => { const a = getSelectedAudioClip(); if (!a) return; a.fadeIn = Math.max(0, Number(e.target.value) || 0); });
     dom.inpAudioFadeOut.addEventListener('change', (e) => { const a = getSelectedAudioClip(); if (!a) return; a.fadeOut = Math.max(0, Number(e.target.value) || 0); });
 
-    // Export Modal & One-Click Platform Presets
+    // Pro Export Modal & One-Click Media Encoder Presets
     $$('#export-platform-presets .chip').forEach((ch) => {
       ch.addEventListener('click', () => {
         const p = ch.dataset.preset;
-        if (p === 'youtube') { dom.expFormat.value = 'mp4'; dom.expRes.value = '1920x1080'; dom.expFps.value = '60'; dom.expQuality.value = '18'; }
+        if (p === 'youtube4k') { dom.expFormat.value = 'mp4-hevc'; dom.expRes.value = '3840x2160'; dom.expFps.value = '60'; dom.expQuality.value = '18'; if (dom.expBitrate) dom.expBitrate.value = '45'; }
+        else if (p === 'youtube') { dom.expFormat.value = 'mp4'; dom.expRes.value = '1920x1080'; dom.expFps.value = '60'; dom.expQuality.value = '18'; if (dom.expBitrate) dom.expBitrate.value = '12'; }
         else if (p === 'tiktok') {
-          dom.expFormat.value = 'mp4'; dom.expRes.value = '1080x1920'; dom.expFps.value = '30'; dom.expQuality.value = '23';
+          dom.expFormat.value = 'mp4'; dom.expRes.value = '1080x1920'; dom.expFps.value = '30'; dom.expQuality.value = '23'; if (dom.expBitrate) dom.expBitrate.value = '0';
           state.bgMode = 'blur'; updateBgModeBtn();
-        } else if (p === 'facebook') { dom.expFormat.value = 'mp4'; dom.expRes.value = '1280x720'; dom.expFps.value = '30'; dom.expQuality.value = '23'; }
-        else if (p === 'telegram') { dom.expFormat.value = 'mp4'; dom.expRes.value = '854x480'; dom.expFps.value = '30'; dom.expQuality.value = '28'; }
+        } else if (p === 'prores') { dom.expFormat.value = 'mov'; dom.expRes.value = '1920x1080'; dom.expFps.value = '30'; dom.expQuality.value = '18'; if (dom.expBitrate) dom.expBitrate.value = '0'; }
+        else if (p === 'audio') { dom.expFormat.value = 'mp3'; if (dom.expBitrate) dom.expBitrate.value = '0'; }
         $$('#export-platform-presets .chip').forEach((b) => b.classList.toggle('active', b === ch));
         showToast(`Preset Applied: ${ch.textContent}`);
       });
@@ -3138,18 +3825,27 @@
     dom.btnExportStart.addEventListener('click', startExportJob);
     dom.btnRevealExport.addEventListener('click', () => { if (isDesktop && state.lastExportPath) api.revealFile(state.lastExportPath); });
 
-    // Global Keyboard Shortcuts
+    // Global Premiere Pro Keyboard Shortcuts
     window.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-      if (e.code === 'Space') { e.preventDefault(); state.playing ? pausePlayback() : startPlayback(); }
-      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
-      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
-      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); }
-      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(); }
-      else if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); splitSelectedOrActiveVideo(); }
-      else if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); insertFreezeFrameAtPlayhead(); }
-      else if (e.key.toLowerCase() === 't' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); addTextOverlay('subtitle'); }
+      const k = e.key.toLowerCase();
+      if (e.code === 'Space') { e.preventDefault(); state.playing ? pausePlayback() : startPlayback(1); }
+      else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undo(); }
+      else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); }
+      else if ((e.ctrlKey || e.metaKey) && k === 'd') { e.preventDefault(); duplicateSelected(); }
+      else if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); saveProject(); }
+      else if (e.altKey && k === 'x') { e.preventDefault(); clearWorkArea(); }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && k === 'v') { e.preventDefault(); setToolMode('select'); showToast('Selection Tool (V)'); }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && k === 'c') { e.preventDefault(); setToolMode('razor'); showToast('Razor Cut Tool (C)'); }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && (k === 'j' || k === 'k' || k === 'l')) { e.preventDefault(); shuttleJKL(k); }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && k === 'i') { e.preventDefault(); markInPoint(); }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && k === 'o') { e.preventDefault(); markOutPoint(); }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && k === 'm') { e.preventDefault(); addTimelineMarker(); }
+      else if (k === 's' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); splitSelectedOrActiveVideo(); }
+      else if (k === 'f' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); insertFreezeFrameAtPlayhead(); }
+      else if (k === 't' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); addTextOverlay('subtitle'); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && e.shiftKey) { e.preventDefault(); rippleDeleteSelected(); }
       else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); seekTo(state.playhead - (e.shiftKey ? 1 : 1 / 30)); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); seekTo(state.playhead + (e.shiftKey ? 1 : 1 / 30)); }
@@ -3164,6 +3860,8 @@
   async function init() {
     applyLanguage(state.lang);
     updateBgModeBtn();
+    updateProxyModeBtn();
+    setToolMode('select');
     applyCanvasDimensions();
     bindEvents();
     setupCanvasDragging();

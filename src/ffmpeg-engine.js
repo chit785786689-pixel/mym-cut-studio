@@ -275,6 +275,40 @@ function buildAudioEqFilter(eq) {
   return null;
 }
 
+/**
+ * Custom 3-band parametric EQ (Bass 120Hz, Mid 1000Hz, Treble 8000Hz) in dB (-12..+12).
+ */
+function buildCustom3BandEqFilter(eq3) {
+  if (!eq3) return null;
+  const parts = [];
+  const bass = Math.max(-12, Math.min(12, Number(eq3.bass || 0)));
+  const mid = Math.max(-12, Math.min(12, Number(eq3.mid || 0)));
+  const treble = Math.max(-12, Math.min(12, Number(eq3.treble || 0)));
+  if (Math.abs(bass) >= 0.5) parts.push(`equalizer=f=120:t=q:w=1.0:g=${bass.toFixed(1)}`);
+  if (Math.abs(mid) >= 0.5) parts.push(`equalizer=f=1000:t=q:w=1.2:g=${mid.toFixed(1)}`);
+  if (Math.abs(treble) >= 0.5) parts.push(`equalizer=f=8000:t=q:w=1.0:g=${treble.toFixed(1)}`);
+  return parts.length ? parts.join(',') : null;
+}
+
+/**
+ * Stereo Pan (-100 left .. 0 center .. +100 right) using stereotools balance_out.
+ */
+function buildAudioPanFilter(panVal) {
+  const p = Math.max(-100, Math.min(100, Number(panVal || 0)));
+  if (Math.abs(p) < 1) return null;
+  return `stereotools=balance_out=${(p / 100).toFixed(3)}`;
+}
+
+/**
+ * Escape a filesystem path for FFmpeg filter option strings (Windows drive colons & backslashes).
+ */
+function escapeFilterPath(fp) {
+  return String(fp || '')
+    .replace(/\\/g, '/')
+    .replace(/:/g, '\\:')
+    .replace(/'/g, "\\'");
+}
+
 const FILTER_PRESET_CHAINS = {
   none: [],
   cinematic: [
@@ -297,6 +331,101 @@ const FILTER_PRESET_CHAINS = {
   vivid: ['eq=saturation=1.40:contrast=1.12'],
   fade: ['eq=contrast=0.85:brightness=0.06:saturation=0.85']
 };
+
+/**
+ * Build Premiere/Lumetri-style color grading FFmpeg filter list from a filter object.
+ * Supports presets, exposure, brightness, contrast, saturation, gamma,
+ * temperature, tint, highlights, shadows, and external .cube 3D LUT files.
+ */
+function buildColorGradeFilters(f) {
+  if (!f) return [];
+  const filters = [];
+  (FILTER_PRESET_CHAINS[f.preset || 'none'] || []).forEach((pf) => filters.push(pf));
+
+  const expVal = Math.max(-2, Math.min(2, Number(f.exposure || 0)));
+  const bVal = Number(f.brightness || 0);
+  const cVal = Number(f.contrast || 0);
+  const sVal = f.saturation !== undefined ? Number(f.saturation) : 100;
+  const gVal = f.gamma !== undefined ? Number(f.gamma) : 1;
+
+  // Exposure blends cleanly into brightness & gamma for universal FFmpeg compatibility
+  const combinedBright = Math.max(-0.85, Math.min(0.85, bVal / 200 + expVal * 0.18));
+  const combinedGamma = Math.max(0.2, Math.min(3.0, gVal * Math.pow(2, expVal * 0.28)));
+  const contrastMult = Math.max(0.2, 1 + cVal / 100);
+  const satMult = Math.max(0, sVal / 100);
+
+  if (
+    Math.abs(combinedBright) > 0.002 ||
+    Math.abs(contrastMult - 1) > 0.002 ||
+    Math.abs(satMult - 1) > 0.002 ||
+    Math.abs(combinedGamma - 1) > 0.01
+  ) {
+    filters.push(
+      `eq=brightness=${combinedBright.toFixed(3)}:contrast=${contrastMult.toFixed(3)}:saturation=${satMult.toFixed(3)}:gamma=${combinedGamma.toFixed(3)}`
+    );
+  }
+
+  // Temperature (warm/cool), Tint (green/magenta), Highlights, Shadows -> colorbalance
+  const temp = Math.max(-100, Math.min(100, Number(f.temperature || 0))) / 100;
+  const tint = Math.max(-100, Math.min(100, Number(f.tint || 0))) / 100;
+  const hi = Math.max(-100, Math.min(100, Number(f.highlights || 0))) / 100;
+  const sh = Math.max(-100, Math.min(100, Number(f.shadows || 0))) / 100;
+
+  if (Math.abs(temp) > 0.01 || Math.abs(tint) > 0.01 || Math.abs(hi) > 0.01 || Math.abs(sh) > 0.01) {
+    const clampBal = (v) => Math.max(-0.95, Math.min(0.95, v)).toFixed(3);
+    const rs = clampBal(sh * 0.35 + temp * 0.25);
+    const gs = clampBal(sh * 0.35 - tint * 0.22);
+    const bs = clampBal(sh * 0.35 - temp * 0.25);
+    const rm = clampBal(temp * 0.32 + tint * 0.14);
+    const gm = clampBal(-tint * 0.28);
+    const bm = clampBal(-temp * 0.32 + tint * 0.14);
+    const rh = clampBal(hi * 0.35 + temp * 0.25);
+    const gh = clampBal(hi * 0.35 - tint * 0.18);
+    const bh = clampBal(hi * 0.35 - temp * 0.25);
+    filters.push(`colorbalance=rs=${rs}:gs=${gs}:bs=${bs}:rm=${rm}:gm=${gm}:bm=${bm}:rh=${rh}:gh=${gh}:bh=${bh}`);
+  }
+
+  // External .cube 3D LUT
+  if (f.lutPath && fs.existsSync(f.lutPath)) {
+    filters.push(`lut3d=file='${escapeFilterPath(f.lutPath)}'`);
+  }
+
+  return filters;
+}
+
+/**
+ * Generate a lightweight 720p fast-seek editing proxy MP4 for smooth 4K timeline playback.
+ */
+function generateProxy(filePath, proxyDir) {
+  const { ffmpeg } = getBinaryPaths();
+  fs.mkdirSync(proxyDir, { recursive: true });
+  const base = path.basename(filePath, path.extname(filePath)).replace(/[^a-zA-Z0-9_-]/g, '_');
+  const proxyPath = path.join(proxyDir, `${base}_proxy720.mp4`);
+
+  return new Promise((resolve, reject) => {
+    const args = [
+      '-y', '-hide_banner', '-loglevel', 'error',
+      '-i', filePath,
+      '-vf', 'scale=-2:min(720\\,ih)',
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '28', '-g', '15',
+      '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', '128k',
+      '-movflags', '+faststart',
+      proxyPath
+    ];
+    const proc = spawn(ffmpeg, args, { windowsHide: true });
+    let stderr = '';
+    proc.stderr.on('data', (d) => { stderr += d.toString(); });
+    proc.on('error', (err) => reject(err));
+    proc.on('close', (code) => {
+      if (code === 0 && fs.existsSync(proxyPath)) {
+        resolve(proxyPath);
+      } else {
+        reject(new Error(`Proxy generation failed (exit ${code}): ${stderr}`));
+      }
+    });
+  });
+}
 
 const ALLOWED_XFADE_TYPES = new Set([
   'fade', 'fadeblack', 'dissolve', 'slideleft', 'slideright',
@@ -400,17 +529,8 @@ function buildExportArgs(spec) {
     if (clip.flipH) vf.push('hflip');
     if (clip.flipV) vf.push('vflip');
 
-    // Color Presets & Manual Grading
-    const f = clip.filter || {};
-    (FILTER_PRESET_CHAINS[f.preset || 'none'] || []).forEach((pf) => vf.push(pf));
-
-    const bVal = Number(f.brightness || 0);
-    const cVal = Number(f.contrast || 0);
-    const sVal = f.saturation !== undefined ? Number(f.saturation) : 100;
-    const gVal = f.gamma !== undefined ? Number(f.gamma) : 1;
-    if (bVal !== 0 || cVal !== 0 || sVal !== 100 || Math.abs(gVal - 1) > 0.01) {
-      vf.push(`eq=brightness=${(bVal / 200).toFixed(3)}:contrast=${Math.max(0.2, 1 + cVal / 100).toFixed(3)}:saturation=${Math.max(0, sVal / 100).toFixed(3)}:gamma=${Math.max(0.2, Math.min(3.0, gVal)).toFixed(3)}`);
-    }
+    // Color Presets & Lumetri Pro Grading + .cube LUT
+    buildColorGradeFilters(clip.filter).forEach((cf) => vf.push(cf));
 
     // Creative Video FX
     if (fx.sharpen) vf.push('unsharp=5:5:1.0:5:5:0.0');
@@ -479,8 +599,12 @@ function buildExportArgs(spec) {
       if (nr) af.push(nr);
       const eq = buildAudioEqFilter(clip.audioEq);
       if (eq) af.push(eq);
+      const eq3 = buildCustom3BandEqFilter(clip.eq3);
+      if (eq3) af.push(eq3);
       const ve = buildVoiceEffectFilter(clip.voiceEffect);
       if (ve) af.push(ve);
+      const panF = buildAudioPanFilter(clip.pan);
+      if (panF) af.push(panF);
       const atempo = buildAtempoChain(speed);
       if (atempo) af.push(atempo);
       if (Math.abs(vol - 1.0) > 0.005) af.push(`volume=${vol.toFixed(3)}`);
@@ -644,8 +768,29 @@ function buildExportArgs(spec) {
           noiseReduction: 'none',
           voiceEffect: 'none',
           audioEq: 'none',
+          eq3: null,
+          pan: 0,
           autoDuck: false
         });
+      }
+    } else if (ov.type === 'adjustment') {
+      // Premiere-style Adjustment Layer: applies global Lumetri grade + FX across [start, end]
+      const adjFilters = buildColorGradeFilters(ov.filter);
+      const afx = ov.fx || {};
+      if (afx.sharpen) adjFilters.push('unsharp=5:5:1.0:5:5:0.0');
+      if (afx.grain) adjFilters.push('noise=alls=14:allf=t+u');
+      if (afx.vignette) adjFilters.push('vignette=PI/4');
+      if (afx.glitch) adjFilters.push('format=rgba,rgbashift=rh=-6:bh=6,format=yuv420p');
+
+      if (adjFilters.length > 0) {
+        const mainLbl = `[vadm${idx}]`;
+        const srcLbl = `[vads${idx}]`;
+        const grdLbl = `[vadg${idx}]`;
+        const outLbl = `[vado${idx}]`;
+        filterParts.push(`${currentVideo}split${mainLbl}${srcLbl}`);
+        filterParts.push(`${srcLbl}${adjFilters.join(',')}${grdLbl}`);
+        filterParts.push(`${mainLbl}${grdLbl}overlay=0:0:enable='between(t,${start.toFixed(3)},${end.toFixed(3)})'${outLbl}`);
+        currentVideo = outLbl;
       }
     }
   });
@@ -693,22 +838,26 @@ function buildExportArgs(spec) {
     }
   });
 
-  // 5. Mix A1 & A2 Audio Tracks (with Auto-Ducking, Noise Reduction, Voice Effects, EQ)
+  // 5. Mix A1 & A2 Audio Tracks (with Auto-Ducking, Noise Reduction, Voice Effects, 3-Band EQ & Stereo Pan)
   const totalAudioExtras = audioClips.length + extraAudioInputs.length;
   if (totalAudioExtras > 0 && format !== 'gif') {
-    const speechInputs = [currentAudio]; // V1 audio + non-ducked A2 voice-overs/SFX
+    const speechInputs = [currentAudio];
     const duckedBgmLabels = [];
     let bgmCounter = 0;
 
-    const processAudioTrack = (ai, startTime, dur, vol, fadeIn, fadeOut, nr, ve, eq, autoDuck) => {
+    const processAudioTrack = (ai, startTime, dur, vol, fadeIn, fadeOut, nr, ve, eq, eq3, panVal, autoDuck) => {
       const startMs = Math.max(0, Math.round(Number(startTime || 0) * 1000));
       const af = ['asetpts=PTS-STARTPTS', 'aresample=48000', 'aformat=sample_fmts=fltp:channel_layouts=stereo'];
       const nrF = buildNoiseReductionFilter(nr);
       if (nrF) af.push(nrF);
       const eqF = buildAudioEqFilter(eq);
       if (eqF) af.push(eqF);
+      const eq3F = buildCustom3BandEqFilter(eq3);
+      if (eq3F) af.push(eq3F);
       const veF = buildVoiceEffectFilter(ve);
       if (veF) af.push(veF);
+      const panF = buildAudioPanFilter(panVal);
+      if (panF) af.push(panF);
       if (fadeIn > 0.01) af.push(`afade=t=in:st=0:d=${fadeIn.toFixed(3)}`);
       if (fadeOut > 0.01) af.push(`afade=t=out:st=${Math.max(0, dur - fadeOut).toFixed(3)}:d=${fadeOut.toFixed(3)}`);
       if (Math.abs(vol - 1.0) > 0.005) af.push(`volume=${vol.toFixed(3)}`);
@@ -732,19 +881,18 @@ function buildExportArgs(spec) {
       inputArgs.push('-ss', inPt.toFixed(4), '-t', dur.toFixed(4), '-i', ac.filePath);
       processAudioTrack(
         ai, ac.startTime, dur, vol, fadeIn, fadeOut,
-        ac.noiseReduction, ac.voiceEffect, ac.audioEq, Boolean(ac.autoDuck)
+        ac.noiseReduction, ac.voiceEffect, ac.audioEq, ac.eq3, ac.pan, Boolean(ac.autoDuck)
       );
     });
 
     extraAudioInputs.forEach((ea) => {
       processAudioTrack(
         ea.inputIdx, ea.startTime, ea.duration, ea.volume, ea.fadeIn, ea.fadeOut,
-        ea.noiseReduction, ea.voiceEffect, ea.audioEq, false
+        ea.noiseReduction, ea.voiceEffect, ea.audioEq, ea.eq3, ea.pan, false
       );
     });
 
     if (duckedBgmLabels.length > 0) {
-      // Combine all speech/primary tracks first so they drive sidechaincompress on BGM
       let speechMix = speechInputs[0];
       if (speechInputs.length > 1) {
         filterParts.push(
@@ -771,12 +919,48 @@ function buildExportArgs(spec) {
     }
   }
 
-  // 6. Output format & GPU/CPU H.264 encoding args
+  // 5.5 Optional Premiere Work Area (In-to-Out Range) Trim
+  const rStart = Number(spec.output?.rangeStart);
+  const rEnd = Number(spec.output?.rangeEnd);
+  let effectiveDuration = totalDuration;
+  if (Number.isFinite(rStart) && Number.isFinite(rEnd) && rEnd > rStart + 0.05) {
+    const cStart = Math.max(0, Math.min(totalDuration - 0.05, rStart));
+    const cEnd = Math.max(cStart + 0.05, Math.min(totalDuration, rEnd));
+    if (cStart > 0.01 || cEnd < totalDuration - 0.01) {
+      filterParts.push(`${currentVideo}trim=start=${cStart.toFixed(4)}:end=${cEnd.toFixed(4)},setpts=PTS-STARTPTS[vrange]`);
+      currentVideo = '[vrange]';
+      if (format !== 'gif') {
+        filterParts.push(`${currentAudio}atrim=start=${cStart.toFixed(4)}:end=${cEnd.toFixed(4)},asetpts=PTS-STARTPTS[arange]`);
+        currentAudio = '[arange]';
+      }
+      effectiveDuration = cEnd - cStart;
+    }
+  }
+
+  // 6. Pro Output Format & Encoder Args (H.264 / HEVC / ProRes / WebM / GIF / MP3 / WAV)
   const outputArgs = [];
-  if (format === 'gif') {
+  const customBitrate = Number(spec.output?.bitrateMbps || 0);
+  const requestedCodec = String(spec.output?.codec || 'h264').toLowerCase();
+
+  if (format === 'mp3') {
+    filterParts.push(`${currentVideo}nullsink`);
+    outputArgs.push('-map', currentAudio, '-vn', '-c:a', 'libmp3lame', '-b:a', '320k');
+  } else if (format === 'wav') {
+    filterParts.push(`${currentVideo}nullsink`);
+    outputArgs.push('-map', currentAudio, '-vn', '-c:a', 'pcm_s16le', '-ar', '48000');
+  } else if (format === 'gif') {
     filterParts.push(`${currentVideo}split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer[vgif]`);
     currentVideo = '[vgif]';
     outputArgs.push('-map', currentVideo, '-an', '-loop', '0');
+  } else if (format === 'mov') {
+    // Apple ProRes 422 LT master intermediate
+    filterParts.push(`${currentVideo}format=yuv422p10le[vfinal]`);
+    currentVideo = '[vfinal]';
+    outputArgs.push(
+      '-map', currentVideo, '-map', currentAudio,
+      '-c:v', 'prores_ks', '-profile:v', '1', '-vendor', 'apl0',
+      '-c:a', 'pcm_s16le'
+    );
   } else if (format === 'webm') {
     filterParts.push(`${currentVideo}format=yuv420p[vfinal]`);
     currentVideo = '[vfinal]';
@@ -786,13 +970,31 @@ function buildExportArgs(spec) {
       '-deadline', 'realtime', '-cpu-used', '4',
       '-c:a', 'libopus', '-b:a', '128k'
     );
+  } else if (requestedCodec === 'hevc' || requestedCodec === 'h265') {
+    filterParts.push(`${currentVideo}format=yuv420p[vfinal]`);
+    currentVideo = '[vfinal]';
+    const hevcArgs = customBitrate > 0
+      ? ['-c:v', 'libx265', '-preset', 'medium', '-b:v', `${customBitrate}M`, '-tag:v', 'hvc1']
+      : ['-c:v', 'libx265', '-preset', 'medium', '-crf', String(Math.min(34, crf + 2)), '-tag:v', 'hvc1'];
+    outputArgs.push(
+      '-map', currentVideo, '-map', currentAudio,
+      ...hevcArgs,
+      '-c:a', 'aac', '-b:a', '256k'
+    );
+    if (format === 'mp4') outputArgs.push('-movflags', '+faststart');
   } else {
     filterParts.push(`${currentVideo}format=yuv420p[vfinal]`);
     currentVideo = '[vfinal]';
     const isGpu = videoCodec !== 'libx264';
-    const vEncArgs = isGpu
-      ? ['-c:v', videoCodec, '-b:v', crf <= 19 ? '10M' : crf <= 24 ? '6M' : '3M']
-      : ['-c:v', 'libx264', '-preset', 'medium', '-crf', String(crf)];
+    let vEncArgs;
+    if (isGpu) {
+      const rate = customBitrate > 0 ? `${customBitrate}M` : (crf <= 19 ? '12M' : crf <= 24 ? '6M' : '3M');
+      vEncArgs = ['-c:v', videoCodec, '-b:v', rate];
+    } else if (customBitrate > 0) {
+      vEncArgs = ['-c:v', 'libx264', '-preset', 'medium', '-b:v', `${customBitrate}M`, '-maxrate', `${Math.round(customBitrate * 1.4)}M`, '-bufsize', `${customBitrate * 2}M`];
+    } else {
+      vEncArgs = ['-c:v', 'libx264', '-preset', 'medium', '-crf', String(crf)];
+    }
 
     outputArgs.push(
       '-map', currentVideo, '-map', currentAudio,
@@ -812,7 +1014,7 @@ function buildExportArgs(spec) {
     spec.output.filePath
   ];
 
-  return { args, totalDuration };
+  return { args, totalDuration: effectiveDuration };
 }
 
 /**
@@ -830,8 +1032,10 @@ function runExport(spec, onProgress) {
 
   const promise = new Promise(async (resolve, reject) => {
     try {
-      let resolvedCodec = 'libx264';
-      if (spec.output?.hwAccel === 'auto' && ['mp4', 'mkv'].includes((spec.output?.format || 'mp4').toLowerCase())) {
+      const fmt = (spec.output?.format || 'mp4').toLowerCase();
+      const reqCodec = String(spec.output?.codec || 'h264').toLowerCase();
+      let resolvedCodec = reqCodec === 'hevc' || reqCodec === 'h265' ? 'libx265' : fmt === 'mov' ? 'prores_ks' : fmt === 'mp3' ? 'libmp3lame' : fmt === 'wav' ? 'pcm_s16le' : 'libx264';
+      if (spec.output?.hwAccel === 'auto' && reqCodec === 'h264' && ['mp4', 'mkv'].includes(fmt)) {
         const gpu = await detectGpuEncoder();
         if (gpu && gpu.available) resolvedCodec = gpu.codec;
       }
@@ -916,6 +1120,10 @@ module.exports = {
   buildNoiseReductionFilter,
   buildVoiceEffectFilter,
   buildAudioEqFilter,
+  buildCustom3BandEqFilter,
+  buildAudioPanFilter,
+  buildColorGradeFilters,
+  generateProxy,
   buildExportArgs,
   runExport,
   FILTER_PRESET_CHAINS,

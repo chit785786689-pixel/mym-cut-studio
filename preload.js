@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   openSrtDialog: () => ipcRenderer.invoke('dialog:open-srt'),
   saveSrtDialog: (content) => ipcRenderer.invoke('dialog:save-srt', content),
+  openLutDialog: () => ipcRenderer.invoke('dialog:open-lut'),
+  generateProxy: (filePath) => ipcRenderer.invoke('media:generate-proxy', filePath),
   saveProjectDialog: (projectJson) => ipcRenderer.invoke('dialog:save-project', projectJson),
   openProjectDialog: () => ipcRenderer.invoke('dialog:open-project'),
   chooseExportPath: (format) => ipcRenderer.invoke('dialog:choose-export', format),

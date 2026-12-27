@@ -1,7 +1,7 @@
 {
   "name": "mym-cut-studio",
-  "version": "1.3.0",
-  "description": "MYM Cut Studio - Bilingual (Myanmar + English) PC Desktop Video Editing Software for Windows & Linux",
+  "version": "2.0.0",
+  "description": "MYM Cut Studio v2.0 Pro - Premiere-style Bilingual (Myanmar + English) Video Editing Software for Windows, Linux & Android",
   "author": "MYM Cut Studio <mymcutstudio@example.com>",
   "homepage": "https://github.com/chit785786689-pixel/mym-cut-studio",
   "main": "main.js",

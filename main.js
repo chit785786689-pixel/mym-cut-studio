@@ -17,7 +17,7 @@ function createWindow() {
     height: 940,
     minWidth: 1120,
     minHeight: 720,
-    title: 'MYM Cut Studio v1.2 — Video Editor',
+    title: 'MYM Cut Studio v2.0 Pro — Video Editor',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     backgroundColor: '#111315',
     show: false,
@@ -200,6 +200,27 @@ function registerIpcHandlers() {
     return res.filePath;
   });
 
+  ipcMain.handle('dialog:open-lut', async () => {
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: 'Import 3D LUT (.cube) / LUT ဖိုင်ထည့်မယ်',
+      properties: ['openFile'],
+      filters: [{ name: '3D LUT Cube File', extensions: ['cube'] }]
+    });
+    if (res.canceled || !res.filePaths.length) return null;
+    const fp = res.filePaths[0];
+    const content = fs.readFileSync(fp, 'utf8');
+    return { filePath: fp, fileName: path.basename(fp), content };
+  });
+
+  ipcMain.handle('media:generate-proxy', async (_event, filePath) => {
+    if (!filePath || !fs.existsSync(filePath)) {
+      throw new Error('Source media file not found for proxy generation.');
+    }
+    const proxyDir = path.join(app.getPath('userData'), 'proxies');
+    const proxyPath = await ffmpegEngine.generateProxy(filePath, proxyDir);
+    return { proxyPath, proxyUrl: pathToFileURL(proxyPath).href };
+  });
+
   ipcMain.handle('dialog:save-project', async (_event, projectJson) => {
     const res = await dialog.showSaveDialog(mainWindow, {
       title: 'Save Project / ပရောဂျက်သိမ်းမယ်',
@@ -224,10 +245,19 @@ function registerIpcHandlers() {
 
   ipcMain.handle('dialog:choose-export', async (_event, format) => {
     const ext = (format || 'mp4').toLowerCase();
+    const labelMap = {
+      mp4: 'MP4 Video',
+      mov: 'QuickTime ProRes Master (.mov)',
+      mkv: 'MKV Video',
+      webm: 'WebM Video',
+      gif: 'Animated GIF',
+      mp3: 'MP3 Audio (320k)',
+      wav: 'WAV Uncompressed Audio'
+    };
     const res = await dialog.showSaveDialog(mainWindow, {
-      title: 'Export Video / ဗီဒီယိုထုတ်ယူမယ်',
+      title: 'Export Media / ဖိုင်ထုတ်ယူမယ်',
       defaultPath: `mym-cut-export.${ext}`,
-      filters: [{ name: `${ext.toUpperCase()} Video`, extensions: [ext] }]
+      filters: [{ name: labelMap[ext] || `${ext.toUpperCase()} File`, extensions: [ext] }]
     });
     if (res.canceled || !res.filePath) return null;
     return res.filePath;

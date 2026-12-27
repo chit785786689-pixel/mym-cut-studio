@@ -832,7 +832,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 .timeline-body {
   display: grid;
-  grid-template-columns: 122px minmax(0, 1fr);
+  grid-template-columns: 158px minmax(0, 1fr);
   flex: 1;
   min-height: 0;
 }
@@ -1360,7 +1360,7 @@ kbd {
     width: 60px;
   }
   .timeline-body {
-    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-columns: 76px minmax(0, 1fr);
     overflow-y: auto;
   }
   .ruler-corner {
@@ -1457,4 +1457,276 @@ kbd {
   .monitor-header {
     justify-content: flex-end;
   }
+  #btn-proxy-mode,
+  .vu-meter-wrap {
+    display: none;
+  }
 }
+
+/* =========================================================
+   MYM Cut Studio v2.0 Pro — Premiere Pro Workflow Styles
+   ========================================================= */
+.topbar {
+  gap: 6px;
+  padding: 0 10px;
+}
+.topbar-left,
+.topbar-right {
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+.topbar button,
+.topbar .brand-title,
+.topbar .ver-tag,
+.topbar .autosave-pill,
+.topbar .status-badge,
+.topbar select {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.topbar .btn-sm,
+.topbar .btn-xs,
+.topbar .select-compact,
+.topbar .autosave-pill,
+.topbar .status-badge {
+  font-size: 11px;
+  padding: 4px 7px;
+}
+.topbar .btn-primary {
+  font-size: 11.5px;
+  padding: 5px 10px;
+}
+.project-name-input {
+  width: 108px;
+  min-width: 88px;
+  font-size: 12px;
+}
+.track-headers {
+  width: 158px;
+  flex: 0 0 158px;
+}
+@media (max-width: 960px) {
+  .track-headers {
+    width: 72px;
+    flex: 0 0 72px;
+  }
+  .track-ctrls,
+  #btn-mark-in,
+  #btn-mark-out,
+  #work-area-readout,
+  #btn-proxy-mode,
+  .vu-meter-wrap {
+    display: none !important;
+  }
+  .mobile-nav-btn {
+    flex: 1 0 46px;
+    padding: 4px 1px;
+  }
+}
+
+.pro-accent-btn {
+  border-color: rgba(229, 160, 13, 0.38) !important;
+  background: rgba(229, 160, 13, 0.1) !important;
+  color: #fbbf24 !important;
+  font-weight: 600;
+}
+.pro-accent-btn:hover {
+  background: rgba(229, 160, 13, 0.2) !important;
+}
+
+.scope-box {
+  background: #0d0f12;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin-bottom: 10px;
+}
+.scope-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.color-scope-canvas {
+  width: 100%;
+  height: 68px;
+  border-radius: 4px;
+  display: block;
+}
+
+.shuttle-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(229, 160, 13, 0.18);
+  color: #fbbf24;
+  border: 1px solid rgba(229, 160, 13, 0.4);
+}
+
+.vu-meter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 56px;
+  height: 12px;
+  background: #0b0d10;
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  padding: 2px;
+  justify-content: center;
+}
+.vu-bar {
+  height: 3px;
+  width: 0%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #22c55e 0%, #eab308 72%, #ef4444 100%);
+  transition: width 70ms linear;
+}
+
+.tool-mode-group {
+  display: inline-flex;
+  background: #101216;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 1px;
+  gap: 1px;
+}
+.tool-mode-group .btn-tool {
+  border: none;
+  padding: 3px 8px;
+}
+
+.timeline-canvas.razor-mode .clip-video,
+.timeline-canvas.razor-mode .track-video {
+  cursor: crosshair !important;
+}
+
+.track-header {
+  justify-content: space-between;
+  padding-right: 6px;
+}
+.track-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.track-ctrls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.trk-btn {
+  width: 19px;
+  height: 19px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+.trk-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+.trk-btn.active-mute {
+  background: rgba(239, 68, 68, 0.25);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+.trk-btn.active-solo {
+  background: rgba(229, 160, 13, 0.25);
+  color: #fbbf24;
+  border-color: rgba(229, 160, 13, 0.5);
+}
+.trk-btn.active-lock {
+  background: rgba(56, 189, 248, 0.2);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+.trk-btn.active-hidden {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.track-lane.track-locked {
+  opacity: 0.62;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.02) 0px,
+    rgba(255, 255, 255, 0.02) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+.track-lane.track-muted {
+  opacity: 0.45;
+}
+
+.ruler-wrap {
+  position: relative;
+  height: 24px;
+}
+.work-area-bar {
+  position: absolute;
+  top: 0;
+  height: 5px;
+  background: #f5a623;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow: 0 0 6px rgba(245, 166, 35, 0.55);
+}
+.ruler-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.marker-pin {
+  position: absolute;
+  top: 3px;
+  transform: translateX(-50%);
+  width: 11px;
+  height: 14px;
+  background: #10b981;
+  clip-path: polygon(0 0, 100% 0, 100% 65%, 50% 100%, 0 65%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.marker-pin:hover {
+  background: #34d399;
+  transform: translateX(-50%) scale(1.15);
+}
+
+.clip-overlay.clip-adjustment {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.42), rgba(245, 158, 11, 0.28));
+  border-color: rgba(245, 158, 11, 0.65);
+}
+
+.proxy-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+

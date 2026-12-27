@@ -42,10 +42,10 @@ if (missingPerms) {
 // 2. Bump versionCode and versionName in app/build.gradle
 if (fs.existsSync(buildGradlePath)) {
   let gradle = fs.readFileSync(buildGradlePath, 'utf8');
-  gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 130');
-  gradle = gradle.replace(/versionName\s+"[^"]+"/, 'versionName "1.3.0"');
+  gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 200');
+  gradle = gradle.replace(/versionName\s+"[^"]+"/, 'versionName "2.0.0"');
   fs.writeFileSync(buildGradlePath, gradle, 'utf8');
-  console.log('Updated Android app/build.gradle to version 1.3.0 (130).');
+  console.log('Updated Android app/build.gradle to version 2.0.0 (200).');
 }
 
 // 3. Replace default Capacitor launcher icons with custom MYM Cut Studio icon across all densities

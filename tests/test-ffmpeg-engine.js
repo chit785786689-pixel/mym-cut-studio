@@ -227,7 +227,92 @@ async function main() {
     assert.ok(outInfo.size > 15000, `Expected output size > 15KB, got ${outInfo.size}`);
 
     console.log(`   OK: Exported v1.2 ${outInfo.width}x${outInfo.height} Vertical MP4 (${outInfo.duration.toFixed(2)}s, ${Math.round(outInfo.size / 1024)} KB, encoder=${res.encoder})`);
-    console.log('\nALL v1.2 FFMPEG ENGINE TESTS PASSED!');
+
+    // --- v2.0 Pro Edition Tests ---
+    console.log('6. Testing v2.0 Pro features (3D .cube LUT + Lumetri + Adjustment Layer + 3-Band EQ + Pan + Work Area Range + Proxy + ProRes MOV + MP3)...');
+    assert.ok(engine.buildCustom3BandEqFilter({ bass: 4, mid: -2, treble: 3 }).includes('equalizer=f=120'));
+    assert.strictEqual(engine.buildAudioPanFilter(-50), 'stereotools=balance_out=-0.500');
+
+    // Create synthetic 2x2x2 warm identity .cube 3D LUT
+    const cubeLutPath = path.join(workDir, 'warm_test.cube');
+    fs.writeFileSync(
+      cubeLutPath,
+      [
+        'TITLE "Test Warm LUT"',
+        'LUT_3D_SIZE 2',
+        '0.0 0.0 0.0',
+        '1.0 0.0 0.0',
+        '0.0 1.0 0.0',
+        '1.0 1.0 0.0',
+        '0.0 0.0 1.0',
+        '1.0 0.0 1.0',
+        '0.0 1.0 1.0',
+        '1.0 0.95 0.90'
+      ].join('\n'),
+      'utf8'
+    );
+
+    // 6a. Test 720p Proxy generation
+    const proxyPath = await engine.generateProxy(vid1, path.join(workDir, 'proxies'));
+    assert.strictEqual(fs.existsSync(proxyPath), true, 'Proxy MP4 must be generated');
+    const proxyInfo = await engine.probeMedia(proxyPath);
+    assert.strictEqual(proxyInfo.hasVideo, true);
+    console.log(`   OK: Generated 720p Proxy (${proxyInfo.width}x${proxyInfo.height}, ${Math.round(proxyInfo.size / 1024)} KB)`);
+
+    // 6b. Test Lumetri + .cube LUT + Adjustment Layer + 3-Band EQ + Pan + Work Area Range + ProRes MOV
+    const outProRes = path.join(workDir, 'pro_master.mov');
+    const proJob = engine.runExport({
+      videoClips: [
+        {
+          filePath: vid1, inPoint: 0, outPoint: 2.5, duration: 3.0, speed: 1.0,
+          filter: { preset: 'none', exposure: 0.25, brightness: 5, contrast: 10, highlights: 15, shadows: -10, temperature: 20, tint: -5, saturation: 110, gamma: 1.0, lutPath: cubeLutPath },
+          volume: 1.0, mute: false, pan: -25, eq3: { bass: 3, mid: 0, treble: 2 }, hasAudio: true
+        }
+      ],
+      visualOverlays: [
+        {
+          type: 'adjustment',
+          start: 0.2,
+          end: 2.0,
+          filter: { preset: 'cinematic', exposure: -0.1, temperature: 15, contrast: 8, saturation: 95 },
+          fx: { vignette: true, sharpen: true }
+        }
+      ],
+      audioClips: [
+        {
+          filePath: bgm, startTime: 0, inPoint: 0, outPoint: 2.5, duration: 5.0,
+          volume: 0.4, mute: false, pan: 35, eq3: { bass: -3, mid: 2, treble: 1 }, fadeIn: 0.1, fadeOut: 0.1
+        }
+      ],
+      overlays: [],
+      output: {
+        filePath: outProRes, width: 640, height: 360, fps: 30, format: 'mov', crf: 18,
+        rangeStart: 0.5, rangeEnd: 1.8 // Expected 1.3s Work Area trim
+      }
+    });
+    await proJob.promise;
+    const proInfo = await engine.probeMedia(outProRes);
+    assert.strictEqual(proInfo.hasVideo, true);
+    assert.strictEqual(proInfo.hasAudio, true);
+    assert.ok(proInfo.duration >= 1.1 && proInfo.duration <= 1.55, `Expected ~1.3s Work Area duration, got ${proInfo.duration}s`);
+    console.log(`   OK: Exported ProRes 422 LT MOV with LUT + Adjustment Layer + Work Area (${proInfo.duration.toFixed(2)}s, ${Math.round(proInfo.size / 1024)} KB)`);
+
+    // 6c. Test MP3 Audio-Only Export
+    const outMp3 = path.join(workDir, 'pro_audio.mp3');
+    const mp3Job = engine.runExport({
+      videoClips: [{ filePath: vid1, inPoint: 0, outPoint: 1.5, duration: 3.0, speed: 1.0, volume: 1.0, mute: false, hasAudio: true }],
+      visualOverlays: [],
+      audioClips: [],
+      overlays: [],
+      output: { filePath: outMp3, width: 640, height: 360, fps: 30, format: 'mp3' }
+    });
+    await mp3Job.promise;
+    const mp3Info = await engine.probeMedia(outMp3);
+    assert.strictEqual(mp3Info.hasAudio, true);
+    assert.strictEqual(mp3Info.hasVideo, false);
+    console.log(`   OK: Exported MP3 320k Audio-Only (${mp3Info.duration.toFixed(2)}s, ${Math.round(mp3Info.size / 1024)} KB)`);
+
+    console.log('\nALL v2.0 PRO FFMPEG ENGINE TESTS PASSED!');
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });
   }

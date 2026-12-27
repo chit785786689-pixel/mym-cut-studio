@@ -93,7 +93,7 @@ jobs:
       - name: Prepare APK Artifact
         run: |
           mkdir -p dist-android
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist-android/MYM-Cut-Studio-v1.3.0-Android.apk
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist-android/MYM-Cut-Studio-v2.0.0-Android.apk
           ls -lh dist-android/
 
       - name: Upload Android APK Artifact
@@ -112,16 +112,16 @@ jobs:
           path: release-files
           merge-multiple: true
 
-      - name: Publish to GitHub Release (v1.3.0)
+      - name: Publish to GitHub Release (v2.0.0)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -la release-files/
-          if gh release view v1.3.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload v1.3.0 release-files/* --clobber --repo "${{ github.repository }}"
+          if gh release view v2.0.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v2.0.0 release-files/* --clobber --repo "${{ github.repository }}"
           else
-            gh release create v1.3.0 release-files/* \
+            gh release create v2.0.0 release-files/* \
               --repo "${{ github.repository }}" \
-              --title "MYM Cut Studio v1.3.0 — Desktop (Windows/Linux) & Android APK" \
-              --notes "MYM Cut Studio v1.3.0 — Now available for Windows (.exe), Linux (.AppImage / .deb), AND Android Mobile (.apk)! Includes CapCut Mobile touch layout, Pointer Events touch scrubbing/dragging/trimming, audio-mixed mobile video export with native Android Save/Share, custom Android launcher icon, plus all v1.2 Pro Pack features."
+              --title "MYM Cut Studio v2.0.0 Pro — Premiere-Style Video Editor (Windows, Linux & Android)" \
+              --notes "MYM Cut Studio v2.0.0 Pro Edition — Premiere Pro workflow upgrade for Windows (.exe), Linux (.AppImage / .deb), and Android Mobile (.apk)! New in v2.0: Lumetri Pro Color Grading (Exposure, Highlights, Shadows, Temperature, Tint) + .cube 3D LUT Import + Live RGB Histogram Scope, Adjustment Layers (global grading & FX), Premiere Pro Select (V) & Razor Cut (C) Tools, J/K/L Shuttle Playback, In/Out Work Area Range & Timeline Markers (M), Ripple Delete (Shift+Del), Track Lock / Visibility / Mute / Solo controls, Pro Audio 3-Band Parametric EQ + Stereo Pan + Live VU Meter, 4K 720p Proxy Editing Mode, and Pro Media Encoder Export (4K UHD, H.265/HEVC, Apple ProRes 422 LT .mov, MP3/WAV Audio-Only, Target Bitrate & Work Area Range Export)."
           fi
