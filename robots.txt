@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://chit785786689-pixel.github.io/mym-cut-studio/sitemap.xml

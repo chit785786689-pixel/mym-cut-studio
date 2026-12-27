@@ -3,35 +3,35 @@
    tabs, download toast feedback, and optional latest release sync. */
 
 const REPO = "chit785786689-pixel/mym-cut-studio";
-const DEFAULT_VERSION = "v1.3.0";
+const DEFAULT_VERSION = "v2.0.0";
 
 const RELEASES = {
   version: DEFAULT_VERSION,
   releaseUrl: `https://github.com/${REPO}/releases/tag/${DEFAULT_VERSION}`,
   androidApk: {
-    url: `https://github.com/${REPO}/releases/download/${DEFAULT_VERSION}/MYM-Cut-Studio-v1.3.0-Android.apk`,
+    url: `https://github.com/${REPO}/releases/download/${DEFAULT_VERSION}/MYM-Cut-Studio-v2.0.0-Android.apk`,
     size: "4.0 MB",
-    file: "MYM-Cut-Studio-v1.3.0-Android.apk"
+    file: "MYM-Cut-Studio-v2.0.0-Android.apk"
   },
   winSetup: {
-    url: `https://github.com/${REPO}/releases/download/${DEFAULT_VERSION}/MYM.Cut.Studio.Setup.1.3.0.exe`,
+    url: `https://github.com/${REPO}/releases/download/${DEFAULT_VERSION}/MYM.Cut.Studio.Setup.2.0.0.exe`,
     size: "186 MB",
-    file: "MYM.Cut.Studio.Setup.1.3.0.exe"
+    file: "MYM.Cut.Studio.Setup.2.0.0.exe"
   },
   winPortable: {
-    url: `https://github.com/${REPO}/releases/download/${DEFAULT_VERSION}/MYM.Cut.Studio.1.3.0.exe`,
+    url: `https://github.com/${REPO}/releases/download/${DEFAULT_VERSION}/MYM.Cut.Studio.2.0.0.exe`,
     size: "186 MB",
-    file: "MYM.Cut.Studio.1.3.0.exe"
+    file: "MYM.Cut.Studio.2.0.0.exe"
   },
   linuxAppImage: {
-    url: `https://github.com/${REPO}/releases/download/${DEFAULT_VERSION}/MYM.Cut.Studio-1.3.0.AppImage`,
+    url: `https://github.com/${REPO}/releases/download/${DEFAULT_VERSION}/MYM.Cut.Studio-2.0.0.AppImage`,
     size: "212 MB",
-    file: "MYM.Cut.Studio-1.3.0.AppImage"
+    file: "MYM.Cut.Studio-2.0.0.AppImage"
   },
   linuxDeb: {
-    url: `https://github.com/${REPO}/releases/download/${DEFAULT_VERSION}/mym-cut-studio_1.3.0_amd64.deb`,
+    url: `https://github.com/${REPO}/releases/download/${DEFAULT_VERSION}/mym-cut-studio_2.0.0_amd64.deb`,
     size: "142 MB",
-    file: "mym-cut-studio_1.3.0_amd64.deb"
+    file: "mym-cut-studio_2.0.0_amd64.deb"
   }
 };
 
@@ -43,23 +43,23 @@ const I18N = {
     nav_changelog: "ဗားရှင်းများ",
     header_cta: "အခမဲ့ Download",
 
-    hero_kicker: "PC & Android Video Editor",
-    hero_title: "မြန်မာစာ အပြည့်အဝထောက်ပံ့တဲ့ Video Editing Software",
+    hero_kicker: "v2.0 Pro · PC & Android Video Editor",
+    hero_title: "Premiere Pro စတိုင် မြန်မာစာ အပြည့်အဝထောက်ပံ့တဲ့ Video Editor",
     hero_subtitle:
-      "MYM Cut Studio ဟာ Windows, Linux နဲ့ Android ဖုန်းတွေပေါ်မှာ Watermark မပါဘဲ အခမဲ့ Offline တည်းဖြတ်နိုင်တဲ့ Video Editor ဖြစ်ပါတယ်။",
+      "MYM Cut Studio v2.0 Pro ဟာ Lumetri Color + .cube LUT, Adjustment Layer, 3-Band EQ, 4K Proxy နဲ့ Watermark မပါဘဲ Windows, Linux, Android မှာ အခမဲ့ Offline သုံးနိုင်တဲ့ Video Editor ဖြစ်ပါတယ်။",
     hero_all_platforms: "Platform အားလုံးကြည့်မယ်",
     meta_free: "၁၀၀% အခမဲ့",
     meta_watermark: "Watermark မပါဝင်ပါ",
     meta_offline: "Offline သုံးနိုင်",
     meta_myanmar: "မြန်မာ Unicode အပြည့်",
 
-    preview_desktop_btn: "PC Desktop Studio",
+    preview_desktop_btn: "PC Desktop v2.0 Pro",
     preview_mobile_btn: "Android Mobile App",
-    preview_desktop_cap: "MYM Cut Studio — Windows / Linux Desktop",
-    preview_mobile_cap: "MYM Cut Studio — Android Mobile Touch UI",
+    preview_desktop_cap: "MYM Cut Studio v2.0 Pro — Lumetri Scope & Premiere Workflow",
+    preview_mobile_cap: "MYM Cut Studio v2.0 — Android Mobile Touch UI",
 
-    dl_label: "Download v1.3.0",
-    dl_title: "သင့်စက်နဲ့ ကိုက်ညီတဲ့ ဗားရှင်းကို ရွေးချယ် Download ဆွဲပါ",
+    dl_label: "Download v2.0.0 Pro",
+    dl_title: "သင့်စက်နဲ့ ကိုက်ညီတဲ့ v2.0.0 Pro ဗားရှင်းကို Download ဆွဲပါ",
     dl_desc:
       "ဖုန်းအတွက် APK ဖိုင်နဲ့ ကွန်ပျူတာအတွက် Windows / Linux Installer တွေကို တိုက်ရိုက် Download ဆွဲနိုင်ပါတယ်။",
 
@@ -70,15 +70,15 @@ const I18N = {
 
     android_title: "Android Mobile",
     android_req: "Android 7.0 နှင့်အထက် ဖုန်းအားလုံး",
-    android_n1: "CapCut စတိုင် ဖုန်းမျက်နှာပြင် (Touch UI)",
+    android_n1: "CapCut စတိုင် ဖုန်းမျက်နှာပြင် + Lumetri Color & Mixer",
     android_n2: "ဖိုင်ဆိုဒ်သေး (4 MB) ဖြစ်လို့ ဒေါင်းလုဒ်မြန်ဆန်",
     android_n3: "Offline ဗီဒီယိုတည်းဖြတ်ပြီး WebM/MP4 ထုတ်နိုင်",
     btn_android_apk: "Android APK ဒေါင်းမယ်",
 
     win_title: "Windows PC (64-bit)",
     win_req: "Windows 10 / 11 (FFmpeg အသင့်ပါဝင်ပြီး)",
-    win_n1: "Track 5 လိုင်း၊ Keyframe၊ Blur/Mosaic နဲ့ Green Screen",
-    win_n2: "GPU Hardware Export (NVENC / QSV) ဖြင့် မြန်ဆန်",
+    win_n1: "Lumetri Color + .cube LUT + RGB Scope + Adjustment Layer",
+    win_n2: "Razor (C), J/K/L Shuttle, Ripple Delete, 4K Proxy & ProRes/HEVC",
     win_n3: "Setup Installer သို့မဟုတ် Install မလိုတဲ့ Portable ရွေးနိုင်",
     btn_win_setup: "Windows Setup (.exe)",
     btn_win_portable: "Portable ဗားရှင်း (.exe)",
@@ -87,30 +87,30 @@ const I18N = {
     linux_req: "Ubuntu, Debian, Linux Mint နှင့် အခြား Distro များ",
     linux_n1: "AppImage ဖိုင်ဖြင့် Install မလိုဘဲ တန်းဖွင့်နိုင်",
     linux_n2: "Ubuntu / Debian အတွက် .deb Package အသင့်ပါ",
-    linux_n3: "VAAPI Hardware Acceleration နှင့် Offline FFmpeg",
+    linux_n3: "4K Proxy, ProRes/HEVC, VAAPI GPU & Offline FFmpeg",
     btn_linux_appimage: "Linux AppImage",
     btn_linux_deb: "Debian / Ubuntu (.deb)",
 
-    release_status: "နောက်ဆုံးထွက်ဗားရှင်း — အားလုံးစစ်ဆေးပြီးသား ဖိုင်အစစ်များ",
+    release_status: "နောက်ဆုံးထွက် v2.0.0 Pro — အားလုံးစစ်ဆေးပြီးသား ဖိုင်အစစ်များ",
     release_all_link: "Release မှတ်တမ်းအပြည့်အစုံကြည့်မယ်",
 
-    feat_label: "Features",
-    feat_title: "Video တစ်ပုဒ်လုံးအတွက် လိုအပ်တဲ့ Tool အစုံအလင်",
+    feat_label: "v2.0 Pro Features",
+    feat_title: "Premiere Pro စတိုင် Pro Editing Tool အစုံအလင်",
     feat_desc:
-      "TikTok, Reels, YouTube နဲ့ Facebook ဗီဒီယိုတွေကို ပရော်ဖက်ရှင်နယ်ကျကျ တည်းဖြတ်နိုင်အောင် ထည့်သွင်းပေးထားပါတယ်။",
-    tab_editing: "Timeline & Editing",
+      "TikTok, Reels, YouTube နဲ့ Professional ဗီဒီယိုတွေကို အခကြေးငွေမလိုဘဲ Offline တည်းဖြတ်နိုင်အောင် ထည့်သွင်းပေးထားပါတယ်။",
+    tab_editing: "Premiere Timeline",
     tab_text: "မြန်မာစာ & စတစ်ကာ",
-    tab_fx: "Effects & Audio",
-    tab_export: "Export & Mobile",
+    tab_fx: "Lumetri Color & Audio",
+    tab_export: "4K Proxy & Pro Export",
 
-    f_e1_t: "Track 5 လိုင်း Multi-Track Timeline",
-    f_e1_d: "V2 Overlay (PiP), V1 Main Video, FX/Mask, Text/Callout နဲ့ Audio Track တွေကို တစ်ပြိုင်နက် စီမံတည်းဖြတ်နိုင်ပါတယ်။",
-    f_e2_t: "Keyframe Animation",
-    f_e2_d: "Position, Scale နဲ့ Opacity တန်ဖိုးတွေကို အချိန်အလိုက် Keyframe ချပြီး ချောမွေ့တဲ့ Animation တွေ ဖန်တီးနိုင်ပါတယ်။",
-    f_e3_t: "Split, Trim, Speed & Freeze Frame",
-    f_e3_d: "0.25x Slow-Motion မှ 4x Fast-Forward အထိ အမြန်နှုန်းပြောင်းခြင်း၊ Freeze Frame ရိုက်ခြင်းနဲ့ Reverse ပြန်လှည့်ခြင်းများ ပြုလုပ်နိုင်ပါတယ်။",
-    f_e4_t: "Undo / Redo & Auto-Snap",
-    f_e4_d: "Clip တွေကို တိတိကျကျ ကပ်ပေးတဲ့ Magnetic Snap စနစ်နဲ့ အမှားပြန်ပြင်နိုင်တဲ့ Undo/Redo မှတ်တမ်း ပါဝင်ပါတယ်။",
+    f_e1_t: "Select (V), Razor Cut (C) & Ripple Delete",
+    f_e1_d: "Premiere Pro စတိုင် C နှိပ်ပြီး ဗီဒီယိုပေါ် တိုက်ရိုက်ဖြတ်ခြင်း၊ Shift+Del ဖြင့် ကွက်လပ်ပြန်ကပ်ခြင်းနဲ့ Track Lock/Mute/Solo ပါဝင်ပါတယ်။",
+    f_e2_t: "J/K/L Shuttle, Work Area (I/O) & Markers (M)",
+    f_e2_d: "J/K/L ဖြင့် နောက်ပြန်/ရပ်/အမြန် (2x/4x) ကြည့်ရှုခြင်း၊ I/O Work Area မှတ်ပြီး အပိုင်းလိုက် Export ထုတ်ခြင်းနဲ့ Timeline Marker ချနိုင်ပါတယ်။",
+    f_e3_t: "Adjustment Layer (Global Color & FX)",
+    f_e3_d: "O1 Track ပေါ် Adjustment Layer တစ်ခုထည့်ပြီး Color Grading / LUT / Vignette ချိန်လိုက်တာနဲ့ အောက်က V1 Clip အားလုံး တစ်ပြိုင်နက်ပြောင်းပါတယ်။",
+    f_e4_t: "Keyframe Zoom/Pan, Speed, Freeze & Reverse",
+    f_e4_d: "0.25x–4x အမြန်နှုန်း၊ Keyframe Zoom/Pan၊ 3s Freeze Frame၊ Reverse နဲ့ Magnetic Auto-Snap စနစ်အပြည့်အစုံ ပါဝင်ပါတယ်။",
 
     f_t1_t: "မြန်မာ Unicode စာလုံးမပျက်စေတဲ့စနစ်",
     f_t1_d: "Canvas Text-to-PNG နည်းပညာဖြင့် မြန်မာစာ ဝဆွဲ၊ ယပင့်၊ ရရစ် များ လုံးဝမကွဲဘဲ ကြည်လင်ပြတ်သားစွာ ထွက်ရှိပါတယ်။",
@@ -121,23 +121,23 @@ const I18N = {
     f_t4_t: "Emoji & Sticker Overlay",
     f_t4_d: "ဗီဒီယိုပေါ်မှာ Emoji နဲ့ Sticker တွေကို နေရာ၊ အရွယ်အစားနဲ့ အချိန်အပိုင်းအခြား သတ်မှတ်ထည့်သွင်းနိုင်ပါတယ်။",
 
-    f_x1_t: "9:16 TikTok / Reels Blur Background",
-    f_x1_d: "အလျားလိုက်ဗီဒီယိုတွေကို TikTok/Reels 9:16 အချိုးပြောင်းတဲ့အခါ နောက်ခံအလှ Blur Background အလိုအလျောက် ဖန်တီးပေးပါတယ်။",
-    f_x2_t: "Blur & Pixelate Mosaic Mask",
-    f_x2_d: "မျက်နှာ၊ ကားနံပါတ် သို့မဟုတ် ဖုံးကွယ်လိုတဲ့ နေရာတွေကို Blur သို့မဟုတ် Mosaic ဖြင့် အလွယ်တကူ ဖုံးအုပ်နိုင်ပါတယ်။",
-    f_x3_t: "Chroma Key (Green Screen) & Transitions",
-    f_x3_d: "အစိမ်းရောင်နောက်ခံဖယ်ရှားခြင်း၊ Color Grading Preset များနဲ့ ဗီဒီယိုအကူးအပြောင်း Transition ၇ မျိုး ပါဝင်ပါတယ်။",
-    f_x4_t: "Mic Voice-Over, 8 SFX & Audio Ducking",
-    f_x4_d: "မိုက်ခရိုဖုန်းဖြင့် အသံတိုက်ရိုက်သွင်းနိုင်ပြီး အသင့်ပါ Sound Effects ၈ မျိုးနဲ့ နောက်ခံတေးသံ အလိုအလျောက်လျှော့ပေးတဲ့ Ducking ပါဝင်ပါတယ်။",
+    f_x1_t: "Lumetri Color + .cube 3D LUT + RGB Scope",
+    f_x1_d: "Exposure, Highlights, Shadows, Temperature, Tint ချိန်ညှိခြင်း၊ ပြင်ပ .cube LUT ဖိုင်များ သွင်းသုံးခြင်းနဲ့ Live RGB Histogram Scope ပါဝင်ပါတယ်။",
+    f_x2_t: "Pro Audio Mixer: 3-Band EQ, Pan & VU Meter",
+    f_x2_d: "Bass/Mid/Treble Parametric EQ (-12 to +12 dB), Stereo Pan (L/R), Live VU Meter, Noise Reduction, Voice-Over နဲ့ Auto-Ducking ပါဝင်ပါတယ်။",
+    f_x3_t: "9:16 Blur BG, Mosaic Mask & Green Screen",
+    f_x3_d: "TikTok 9:16 Blur Background၊ မျက်နှာဝါး Blur/Mosaic Mask၊ Chroma Key Green Screen နဲ့ Transition ၇ မျိုး ပါဝင်ပါတယ်။",
+    f_x4_t: "8 Built-in SFX & Audio Ducking",
+    f_x4_d: "မိုက်ခရိုဖုန်းဖြင့် အသံတိုက်ရိုက်သွင်းနိုင်ပြီး အသင့်ပါ Sound Effects များနဲ့ နောက်ခံတေးသံ အလိုအလျောက်လျှော့ပေးတဲ့ Ducking ပါဝင်ပါတယ်။",
 
-    f_m1_t: "GPU Hardware Export (1080p / 4K)",
-    f_m1_d: "NVIDIA NVENC, Intel QSV နဲ့ Linux VAAPI တွေကို ထောက်ပံ့တာကြောင့် Export ထုတ်ချိန် သိသိသာသာ မြန်ဆန်ပါတယ်။",
-    f_m2_t: "Offline အပြည့်အဝ အလုပ်လုပ်ခြင်း",
-    f_m2_d: "အင်တာနက်မလိုဘဲ သင့်စက်ထဲမှာပဲ တည်းဖြတ်/Export ထုတ်တာကြောင့် ဗီဒီယိုဖိုင်တွေ လုံခြုံပြီး မြန်ဆန်ပါတယ်။",
-    f_m3_t: "Watermark မရှိ၊ အကန့်အသတ်မရှိ",
-    f_m3_d: "အခကြေးငွေပေးစရာမလိုဘဲ ဗီဒီယိုတိုင်းကို Watermark လုံးဝမပါဝင်ဘဲ အကြည်လင်ဆုံး ထုတ်ယူနိုင်ပါတယ်။",
+    f_m1_t: "4K Proxy Mode (720p Smooth Editing)",
+    f_m1_d: "4K ဖိုင်ကြီးတွေကို 720p Proxy နဲ့ မထစ်ဘဲ ချောချောမွေ့မွေ့ တည်းဖြတ်ပြီး Export ထုတ်မှ မူရင်း 4K ဖိုင်အကြည်နဲ့ ထုတ်ပေးပါတယ်။",
+    f_m2_t: "4K UHD, HEVC (H.265), ProRes 422 & MP3/WAV",
+    f_m2_d: "H.264/H.265 (HEVC), Apple ProRes 422 LT (.mov), MP3/WAV Audio-Only, Target Bitrate (Mbps) နဲ့ Work Area Range Export ပါဝင်ပါတယ်။",
+    f_m3_t: "Watermark မရှိ၊ အကန့်အသတ်မရှိ Offline",
+    f_m3_d: "အခကြေးငွေပေးစရာမလိုဘဲ အင်တာနက်မလို ဗီဒီယိုတိုင်းကို Watermark လုံးဝမပါဝင်ဘဲ အကြည်လင်ဆုံး ထုတ်ယူနိုင်ပါတယ်။",
     f_m4_t: "Android ဖုန်းအတွက် သီးသန့် Touch UI",
-    f_m4_d: "ဖုန်းမျက်နှာပြင်သေးသေးပေါ်မှာ လက်မတစ်ချောင်းတည်းနဲ့ လွယ်ကူစွာသုံးနိုင်တဲ့ Bottom Toolbar နဲ့ Drawer စနစ် ပါဝင်ပါတယ်။",
+    f_m4_d: "ဖုန်းမျက်နှာပြင်သေးသေးပေါ်မှာ Lumetri Color, Audio Mixer နဲ့ Timeline တွေကို လွယ်ကူစွာသုံးနိုင်ပါတယ်။",
 
     guide_label: "Install Guide",
     guide_title: "စက်ထဲသို့ အလွယ်တကူ ထည့်သွင်းနည်း",
@@ -172,7 +172,9 @@ const I18N = {
 
     cl_label: "Version History",
     cl_title: "ဗားရှင်းအလိုက် တိုးတက်ပြောင်းလဲမှုများ",
-    cl_v13_tag: "လက်ရှိဗားရှင်း",
+    cl_v20_tag: "လက်ရှိ Pro ဗားရှင်း",
+    cl_v20_desc: "Premiere Pro စတိုင် Lumetri Color + .cube 3D LUT + Live RGB Histogram Scope၊ Adjustment Layer၊ Select (V) / Razor (C) Tool၊ J/K/L Shuttle၊ In/Out Work Area၊ Timeline Markers၊ Ripple Delete၊ Track Lock/Mute/Solo၊ 3-Band EQ + Pan၊ 4K 720p Proxy နဲ့ ProRes / HEVC / MP3 / WAV Export များ ထည့်သွင်းခြင်း။",
+    cl_v13_tag: "Android App",
     cl_v13_desc: "Android Mobile App (.apk) အသစ်ထွက်ရှိခြင်း၊ CapCut စတိုင် Mobile Touch Layout၊ Bottom Drawer များနှင့် Offline ဖုန်း Export စနစ် ထည့်သွင်းခြင်း။",
     cl_v12_tag: "Pro Tools",
     cl_v12_desc: "Keyframe Animation၊ 9:16 Blur Background၊ Blur/Mosaic Mask၊ Speech Bubble Callouts၊ Freeze Frame၊ Audio Ducking၊ 8 SFX နှင့် GPU Hardware Export များ ထည့်သွင်းခြင်း။",
@@ -192,23 +194,23 @@ const I18N = {
     nav_changelog: "Changelog",
     header_cta: "Free Download",
 
-    hero_kicker: "PC & Android Video Editor",
-    hero_title: "Free Offline Video Editor Built for Myanmar & Global Creators",
+    hero_kicker: "v2.0 Pro · PC & Android Video Editor",
+    hero_title: "Premiere-Style Free Offline Video Editor for Myanmar & Global Creators",
     hero_subtitle:
-      "MYM Cut Studio runs on Windows, Linux, and Android with crisp Myanmar Unicode rendering, multi-track editing, and zero watermarks.",
+      "MYM Cut Studio v2.0 Pro brings Lumetri Color + .cube 3D LUTs, Live RGB Scopes, Adjustment Layers, 4K Proxy Mode, 3-Band EQ, and crisp Myanmar Unicode to Windows, Linux, and Android.",
     hero_all_platforms: "All Platforms",
     meta_free: "100% Free",
     meta_watermark: "No Watermark",
     meta_offline: "Works Offline",
     meta_myanmar: "Full Myanmar Unicode",
 
-    preview_desktop_btn: "PC Desktop Studio",
+    preview_desktop_btn: "PC Desktop v2.0 Pro",
     preview_mobile_btn: "Android Mobile App",
-    preview_desktop_cap: "MYM Cut Studio — Windows / Linux Desktop",
-    preview_mobile_cap: "MYM Cut Studio — Android Mobile Touch UI",
+    preview_desktop_cap: "MYM Cut Studio v2.0 Pro — Lumetri Scope & Premiere Workflow",
+    preview_mobile_cap: "MYM Cut Studio v2.0 — Android Mobile Touch UI",
 
-    dl_label: "Download v1.3.0",
-    dl_title: "Choose the Right Installer for Your Device",
+    dl_label: "Download v2.0.0 Pro",
+    dl_title: "Choose the Right v2.0.0 Pro Installer for Your Device",
     dl_desc:
       "Direct downloads for Android mobile (.apk), Windows Setup & Portable (.exe), and Linux (.AppImage & .deb).",
 
@@ -219,15 +221,15 @@ const I18N = {
 
     android_title: "Android Mobile",
     android_req: "Android 7.0 and above",
-    android_n1: "CapCut-style thumb-friendly mobile workspace",
+    android_n1: "CapCut-style thumb-friendly workspace + Lumetri Color & Mixer",
     android_n2: "Lightweight 4 MB APK for fast mobile downloads",
     android_n3: "Offline video editing with WebM/MP4 export",
     btn_android_apk: "Download Android APK",
 
     win_title: "Windows PC (64-bit)",
     win_req: "Windows 10 / 11 with bundled FFmpeg",
-    win_n1: "5-track timeline, Keyframes, Blur/Mosaic & Chroma Key",
-    win_n2: "Fast GPU Hardware Export (NVENC / Intel QSV)",
+    win_n1: "Lumetri Color + .cube 3D LUT + RGB Scope + Adjustment Layers",
+    win_n2: "Razor (C), J/K/L Shuttle, Ripple Delete, 4K Proxy & ProRes/HEVC",
     win_n3: "Available as Setup Installer or zero-install Portable",
     btn_win_setup: "Windows Setup (.exe)",
     btn_win_portable: "Portable Edition (.exe)",
@@ -236,30 +238,30 @@ const I18N = {
     linux_req: "Ubuntu, Debian, Mint & modern 64-bit distros",
     linux_n1: "Run immediately via AppImage with no system install",
     linux_n2: "Native .deb package for Ubuntu and Debian",
-    linux_n3: "VAAPI hardware acceleration & bundled FFmpeg",
+    linux_n3: "4K Proxy, ProRes/HEVC, VAAPI GPU & bundled FFmpeg",
     btn_linux_appimage: "Linux AppImage",
     btn_linux_deb: "Debian / Ubuntu (.deb)",
 
-    release_status: "Latest verified build — Official direct downloads",
+    release_status: "Latest verified v2.0.0 Pro build — Official direct downloads",
     release_all_link: "View full release notes",
 
-    feat_label: "Features",
-    feat_title: "Everything Needed to Cut, Style, and Export",
+    feat_label: "v2.0 Pro Features",
+    feat_title: "Premiere-Style Pro Editing Tools Without Subscriptions",
     feat_desc:
-      "Designed for TikTok, Reels, YouTube, and Facebook creators who want fast desktop and mobile editing without subscriptions.",
-    tab_editing: "Timeline & Editing",
+      "Built for YouTube, TikTok, Reels, and pro creators who want fast offline desktop and mobile editing.",
+    tab_editing: "Premiere Timeline",
     tab_text: "Myanmar Text & Stickers",
-    tab_fx: "Effects & Audio",
-    tab_export: "Export & Mobile",
+    tab_fx: "Lumetri Color & Audio",
+    tab_export: "4K Proxy & Pro Export",
 
-    f_e1_t: "5-Track Multi-Track Timeline",
-    f_e1_d: "Layer V2 PiP overlays, V1 main video, FX masks, text callouts, and dedicated audio tracks together.",
-    f_e2_t: "Keyframe Animation",
-    f_e2_d: "Animate position, scale, and opacity smoothly across time with visual timeline keyframes.",
-    f_e3_t: "Split, Trim, Speed & Freeze Frame",
-    f_e3_d: "Adjust speed from 0.25x slow motion to 4x timelapse, insert freeze frames, or reverse clips in one click.",
-    f_e4_t: "Undo / Redo & Magnetic Auto-Snap",
-    f_e4_d: "Snap clips cleanly to playhead and edges with full undo/redo history while editing.",
+    f_e1_t: "Select (V), Razor Cut (C) & Ripple Delete",
+    f_e1_d: "Cut clips directly on the timeline with Razor (C), close gaps automatically with Shift+Delete, and Lock/Mute/Solo any track.",
+    f_e2_t: "J/K/L Shuttle, Work Area (I/O) & Markers (M)",
+    f_e2_d: "Shuttle playback at -2x to 4x with J/K/L, mark Sequence In/Out work areas for range export, and place clickable timeline markers.",
+    f_e3_t: "Adjustment Layers (Global Grade & FX)",
+    f_e3_d: "Place an Adjustment Layer on O1 to apply Lumetri Color, 3D LUTs, and Vignette/Sharpen across all clips underneath.",
+    f_e4_t: "Keyframe Zoom/Pan, Speed, Freeze & Reverse",
+    f_e4_d: "Animate Ken Burns zoom/pan, adjust speed 0.25x–4x, insert freeze frames, reverse clips, and snap magnetically.",
 
     f_t1_t: "Zero-Breakage Myanmar Unicode Text",
     f_t1_d: "Canvas text-to-PNG rendering preserves complex Myanmar script ligatures cleanly during FFmpeg export.",
@@ -270,23 +272,23 @@ const I18N = {
     f_t4_t: "Emoji & Sticker Overlays",
     f_t4_d: "Place, scale, and time stickers and emoji layers directly over any scene.",
 
-    f_x1_t: "9:16 TikTok & Reels Blur Background",
-    f_x1_d: "Turn horizontal clips into vertical 9:16 videos with an automatic blurred fill background.",
-    f_x2_t: "Blur & Pixelate Mosaic Mask",
-    f_x2_d: "Hide faces, license plates, or private details using adjustable blur and pixelate masks.",
-    f_x3_t: "Chroma Key (Green Screen) & Transitions",
-    f_x3_d: "Remove green screens, apply color grading presets, and blend scenes with 7 built-in transitions.",
-    f_x4_t: "Voice-Over, 8 Built-in SFX & Ducking",
-    f_x4_d: "Record microphone voice-overs, drop in 8 sound effects, and auto-duck background music under speech.",
+    f_x1_t: "Lumetri Color + .cube 3D LUT + Live RGB Scope",
+    f_x1_d: "Grade Exposure, Highlights, Shadows, Temperature, and Tint, load external .cube LUTs, and monitor a live RGB Histogram Scope.",
+    f_x2_t: "Pro Audio Mixer: 3-Band EQ, Pan & VU Meter",
+    f_x2_d: "Shape audio with Bass/Mid/Treble EQ (-12 to +12 dB), Stereo Pan, Live VU Meter, Noise Reduction, Voice-Over, and Auto-Duck.",
+    f_x3_t: "9:16 Blur BG, Mosaic Mask & Green Screen",
+    f_x3_d: "Auto-blurred 9:16 vertical backgrounds, privacy Blur/Mosaic masks, Chroma Key green screen, and 7 transitions.",
+    f_x4_t: "Voice-Over, Built-in SFX & Auto-Ducking",
+    f_x4_d: "Record mic voice-overs, drop in built-in sound effects, and auto-duck background music under speech.",
 
-    f_m1_t: "GPU Hardware Export (1080p / 4K)",
-    f_m1_d: "Accelerate renders with NVIDIA NVENC, Intel QSV, and Linux VAAPI hardware encoders.",
-    f_m2_t: "100% Offline Processing",
-    f_m2_d: "Every edit and export stays locally on your machine — no cloud uploads or internet required.",
-    f_m3_t: "Free Forever, Zero Watermarks",
-    f_m3_d: "No paywalls, no export limits, and no forced watermarks on your exported videos.",
+    f_m1_t: "4K Proxy Mode (720p Smooth Editing)",
+    f_m1_d: "Generate 720p fast-seek editing proxies for heavy 4K clips while always exporting from your full-resolution originals.",
+    f_m2_t: "4K UHD, HEVC (H.265), ProRes 422 & MP3/WAV",
+    f_m2_d: "Export 4K H.265/HEVC, Apple ProRes 422 LT (.mov), MP3/WAV audio-only, custom Target Bitrate (Mbps), or Work Area In-to-Out.",
+    f_m3_t: "Free Forever, Offline & Zero Watermarks",
+    f_m3_d: "No paywalls, no cloud uploads, no export limits, and zero forced watermarks.",
     f_m4_t: "Dedicated Android Touch Workspace",
-    f_m4_d: "Mobile-first bottom toolbars, slide-up editing drawers, and touch-friendly timeline controls.",
+    f_m4_d: "Mobile-first bottom toolbars for Lumetri Color, Audio Mixer, and touch-friendly timeline editing.",
 
     guide_label: "Install Guide",
     guide_title: "Quick 3-Step Installation",
@@ -296,7 +298,7 @@ const I18N = {
     gtab_linux: "Linux",
 
     ga_1_t: "Download the APK file",
-    ga_1_d: "Tap \"Download Android APK\" above to save MYM-Cut-Studio-v1.3.0-Android.apk (4 MB) to your phone.",
+    ga_1_d: "Tap \"Download Android APK\" above to save MYM-Cut-Studio-v2.0.0-Android.apk (4 MB) to your phone.",
     ga_2_t: "Allow unknown app installation",
     ga_2_d: "Open the downloaded APK and enable \"Allow from this source\" when prompted by Android.",
     ga_3_t: "Install and start editing",
@@ -321,7 +323,9 @@ const I18N = {
 
     cl_label: "Version History",
     cl_title: "Release Changelog",
-    cl_v13_tag: "Latest",
+    cl_v20_tag: "Latest Pro",
+    cl_v20_desc: "Premiere Pro workflow upgrade: Lumetri Color + .cube 3D LUT + Live RGB Histogram Scope, Adjustment Layers, Select (V) & Razor (C) tools, J/K/L Shuttle, In/Out Work Area, Markers, Ripple Delete, Track Lock/Mute/Solo, 3-Band EQ & Pan, 4K Proxy Mode, and ProRes/HEVC/MP3/WAV Export.",
+    cl_v13_tag: "Android App",
     cl_v13_desc: "Launched native Android Mobile App (.apk) with CapCut-style mobile touch layout, slide-up drawers, and offline mobile export.",
     cl_v12_tag: "Pro Tools",
     cl_v12_desc: "Added Keyframe Animation, 9:16 Blurred Background, Blur/Mosaic Mask, Speech Bubble Callouts, Freeze Frame, Audio Ducking, 8 SFX, and GPU Hardware Export.",
